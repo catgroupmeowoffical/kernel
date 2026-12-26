@@ -1,0 +1,37 @@
+# Build artifacts
+*.o
+*.o.*
+*.a
+*.so
+*.ko
+*.cmd
+*.mod.c
+*.order
+.*.d
+Module.symvers
+System.map
+vmlinux
+vmlinuz
+bzImage
+Image
+Image.gz
+Image.gz-dtb
+zImage
+dtbs/
+output/
+build/
+out/
+.config.old
+include/config/
+include/generated/
+arch/*/boot/compressed/
+arch/*/boot/dts/*/*.dtb
+arch/*/boot/dts/*/*.dtbo
+
+# Temporary files & logs
+*.log
+*.tmp
+*.bak
+*.orig
+*.rej
+*~

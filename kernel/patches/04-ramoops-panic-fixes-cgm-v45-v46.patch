@@ -1,0 +1,36 @@
+--- a/drivers/staging/samsung/sec_debug.c
++++ b/drivers/staging/samsung/sec_debug.c
+@@ -394,7 +394,11 @@
+ 
+ 	/* dump debugging info */
+ 	if (dump) {
+-		sec_debug_dump_cpu_stat();
++		/* CGM-v45: sec_debug_dump_cpu_stat() removed from the panic path.
++		 * Its per-CPU cputime + per-IRQ accounting dump (~500 IRQ lines,
++		 * 20KB+) filled the whole 27KB ramoops window and evicted the real
++		 * panic header (Oops/PC/Call trace), leaving every kernel panic
++		 * unexplained ("mine #5"). debug_show_all_locks() stays. */
+ 		debug_show_all_locks();
+ 	}
+ }
+--- a/arch/arm64/kernel/smp.c
++++ b/arch/arm64/kernel/smp.c
+@@ -762,8 +762,16 @@
+ 	if (system_state == SYSTEM_BOOTING ||
+ 	    system_state == SYSTEM_RUNNING) {
+ 		raw_spin_lock(&stop_lock);
+-		pr_crit("CPU%u: stopping\n", cpu);
+-		dump_stack();
++		/* CGM-v46: silence the per-CPU stop dumps during panic.
++		 * Seven idle CPUs each printed pr_crit + full dump_stack
++		 * (~140 lines) right into the 27KB ramoops window, evicting
++		 * the real panic header (Oops/PC/Call trace) that dies just
++		 * before "Kernel panic - not syncing". Idle cpuidle stacks
++		 * carry zero fault info. */
++		if (!oops_in_progress) {
++			pr_crit("CPU%u: stopping\n", cpu);
++			dump_stack();
++		}
+ 		raw_spin_unlock(&stop_lock);
+ 	}
+ 

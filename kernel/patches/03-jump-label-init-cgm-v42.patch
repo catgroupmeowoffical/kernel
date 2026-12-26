@@ -1,0 +1,10 @@
+--- a/init/main.c
++++ b/init/main.c
+@@ -670,6 +670,7 @@
+ 	page_address_init();
+ 	pr_notice("%s", linux_banner);
+ 	setup_arch(&command_line);
++	jump_label_init();	/* CGM-v42: restore lost call (Samsung tree). Without it static_key_initialized stays false and STATIC_KEY_CHECK_USE() WARNs on every static_key user (jump_label.h:196/202) - part of the silent-panic chain */
+ 	mm_init_cpumask(&init_mm);
+ 	setup_command_line(command_line);
+ 	setup_nr_cpu_ids();

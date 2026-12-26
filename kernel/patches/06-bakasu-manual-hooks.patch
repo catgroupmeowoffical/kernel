@@ -1,0 +1,187 @@
+--- a/fs/exec.c
++++ b/fs/exec.c
+@@ -1755,7 +1755,6 @@
+ 			      int flags)
+ {
+ 
+-
+ 	char *pathbuf = NULL;
+ 	struct linux_binprm *bprm;
+ 	struct file *file;
+@@ -1765,13 +1764,12 @@
+ 	if (IS_ERR(filename))
+ 		return PTR_ERR(filename);
+ 
+-#ifdef CONFIG_KSU
++#ifdef CONFIG_KSU_MANUAL_HOOK
+ 	{
+-		extern int ksu_handle_execveat_ksud(
++		extern int ksu_handle_execveat(
+ 			int *fd, struct filename **filename_ptr,
+-			struct user_arg_ptr *argv, struct user_arg_ptr *envp,
+-			int *flags);
+-		ksu_handle_execveat_ksud(&fd, &filename, &argv, &envp, &flags);
++			void *argv, void *envp, int *flags);
++		ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
+ 	}
+ #endif
+ 
+@@ -1887,10 +1885,9 @@
+ 	task_numa_free(current, false);
+ 	free_bprm(bprm);
+ 	kfree(pathbuf);
+-	putname(filename);
+ 	if (displaced)
+ 		put_files_struct(displaced);
+-	return retval;
++	goto out_ret;
+ 
+ out:
+ 	if (bprm->mm) {
+@@ -1910,6 +1907,14 @@
+ 	if (displaced)
+ 		reset_files_struct(displaced);
+ out_ret:
++#ifdef CONFIG_KSU_MANUAL_HOOK
++	{
++		extern int ksu_handle_post_execveat(
++			int *fd, struct filename **filename_ptr,
++			void *argv, void *envp, int *flags, int *retval);
++		ksu_handle_post_execveat(&fd, &filename, &argv, &envp, &flags, &retval);
++	}
++#endif
+ 	putname(filename);
+ 	return retval;
+ }
+@@ -2001,14 +2006,6 @@
+ 		const char __user *const __user *, argv,
+ 		const char __user *const __user *, envp)
+ {
+-#ifdef CONFIG_KSU
+-	{
+-		extern int ksu_handle_execve_sucompat(
+-			const char __user **filename_user, void *argv,
+-			void *envp, int *flags);
+-		ksu_handle_execve_sucompat(&filename, NULL, NULL, NULL);
+-	}
+-#endif
+ #ifdef CONFIG_RKP_KDP
+ 	struct filename *path = getname(filename);
+ 	int error = PTR_ERR(path);
+@@ -2060,15 +2057,6 @@
+ {
+ 	int lookup_flags = (flags & AT_EMPTY_PATH) ? LOOKUP_EMPTY : 0;
+ 
+-#ifdef CONFIG_KSU
+-	{
+-		extern int ksu_handle_execve_sucompat(
+-			const char __user **filename_user, void *argv,
+-			void *envp, int *flags);
+-		ksu_handle_execve_sucompat(&filename, NULL, NULL, NULL);
+-	}
+-#endif
+-
+ 	return do_execveat(fd,
+ 			   getname_flags(filename, lookup_flags, NULL),
+ 			   argv, envp, flags);
+@@ -2079,14 +2067,6 @@
+ 	const compat_uptr_t __user *, argv,
+ 	const compat_uptr_t __user *, envp)
+ {
+-#ifdef CONFIG_KSU
+-	{
+-		extern int ksu_handle_execve_sucompat(
+-			const char __user **filename_user, void *argv,
+-			void *envp, int *flags);
+-		ksu_handle_execve_sucompat(&filename, NULL, NULL, NULL);
+-	}
+-#endif
+ 	return compat_do_execve(getname(filename), argv, envp);
+ }
+ 
+@@ -2098,15 +2078,6 @@
+ {
+ 	int lookup_flags = (flags & AT_EMPTY_PATH) ? LOOKUP_EMPTY : 0;
+ 
+-#ifdef CONFIG_KSU
+-	{
+-		extern int ksu_handle_execve_sucompat(
+-			const char __user **filename_user, void *argv,
+-			void *envp, int *flags);
+-		ksu_handle_execve_sucompat(&filename, NULL, NULL, NULL);
+-	}
+-#endif
+-
+ 	return compat_do_execveat(fd,
+ 				  getname_flags(filename, lookup_flags, NULL),
+ 				  argv, envp, flags);
+--- a/fs/stat.c
++++ b/fs/stat.c
+@@ -102,7 +102,6 @@
+ 	}
+ #endif
+ 
+-
+ 	if ((flag & ~(AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT |
+ 		      AT_EMPTY_PATH)) != 0)
+ 		goto out;
+@@ -139,7 +138,6 @@
+ }
+ EXPORT_SYMBOL(vfs_lstat);
+ 
+-
+ #ifdef __ARCH_WANT_OLD_STAT
+ 
+ /*
+@@ -303,7 +301,6 @@
+ 	struct kstat stat;
+ 	int error;
+ 
+-
+ 	error = vfs_fstatat(dfd, filename, &stat, flag);
+ 	if (error)
+ 		return error;
+@@ -313,18 +310,14 @@
+ 
+ SYSCALL_DEFINE2(newfstat, unsigned int, fd, struct stat __user *, statbuf)
+ {
+-	struct kstat stat;
+-	int error = vfs_fstat(fd, &stat);
+-
+ #ifdef CONFIG_KSU
+ 	{
+-		extern bool ksu_init_rc_hook;
+-		extern void ksu_handle_init_rc_stat(unsigned int fd,
+-						    struct kstat *stat);
+-		if (!error && unlikely(ksu_init_rc_hook))
+-			ksu_handle_init_rc_stat(fd, &stat);
++		extern void ksu_handle_newfstat_ret(unsigned int *fd, struct stat __user **statbuf);
++		ksu_handle_newfstat_ret(&fd, &statbuf);
+ 	}
+ #endif
++	struct kstat stat;
++	int error = vfs_fstat(fd, &stat);
+ 
+ 	if (!error)
+ 		error = cp_new_stat(&stat, statbuf);
+@@ -372,7 +365,6 @@
+ 	return sys_readlinkat(AT_FDCWD, path, buf, bufsiz);
+ }
+ 
+-
+ /* ---------- LFS-64 ----------- */
+ #if defined(__ARCH_WANT_STAT64) || defined(__ARCH_WANT_COMPAT_STAT64)
+ 
+@@ -441,6 +433,12 @@
+ 
+ SYSCALL_DEFINE2(fstat64, unsigned long, fd, struct stat64 __user *, statbuf)
+ {
++#ifdef CONFIG_KSU
++	{
++		extern void ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf);
++		ksu_handle_fstat64_ret(&fd, &statbuf);
++	}
++#endif
+ 	struct kstat stat;
+ 	int error = vfs_fstat(fd, &stat);
+ 

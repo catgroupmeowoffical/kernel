@@ -1,319 +1,161 @@
 # Building CatGroupMeow Kernel (`4.4.302-catgroupmeow-v3.7.12`)
 
-> **Build Verification Status:** **Untested against full sources in this repository** (`kernel/` source tree upload is currently pending).
-> All configuration flags, version strings, toolchain details, and boot parameters below were verified directly against the live target device (`Samsung Galaxy S8 / dreamlte`) via `/proc/version`, `/proc/config.gz`, and block device metadata.
+This guide covers building the **CatGroupMeow Kernel** for the **Samsung Galaxy S8 (`SM-G950F` / `dreamlte`, Exynos 8895, `arm64`)** using the exact kernel configuration extracted from the running device and the release source tarball.
+
+> **Version note:** `4.4.302` is the upstream Linux LTS kernel base; `-catgroupmeow-v3.7.12` is our custom `CONFIG_LOCALVERSION` build tag. See [`docs/VERSIONING.md`](VERSIONING.md) for details.
 
 ---
 
-## Target Overview
+## 1. Prerequisites
+
+On Ubuntu/Debian (matching our build environment — `gcc version 8.4.0 (Ubuntu/Linaro 8.4.0-3ubuntu1)` in Docker container `root@13b8243f5762`):
+
+```bash
+sudo apt update
+sudo apt install -y \
+  build-essential \
+  bc \
+  bison \
+  flex \
+  libssl-dev \
+  libelf-dev \
+  libncurses-dev \
+  xz-utils \
+  python3 \
+  git \
+  curl \
+  zip \
+  gcc-aarch64-linux-gnu
+```
+
+If you prefer using a standalone `aarch64` GCC 8.x toolchain (e.g., Linaro GCC 8.4/8.5 or `gcc-8.5.0-nolibc`) to match the original `#15 SMP PREEMPT` build closely, put its `bin/` directory on `PATH` and adjust `CROSS_COMPILE` accordingly. Modern GCC 12+/13+ compilers introduce stricter warnings-as-errors that can break older Linux 4.4 builds without extra `KCFLAGS` overrides.
 
 | Property | Value |
 | :--- | :--- |
 | **Device** | Samsung Galaxy S8 (`SM-G950F`, `dreamlte` / `universal8895`) |
 | **Architecture** | `arm64` (`aarch64`) |
-| **Kernel Base** | Linux `4.4.302` LTS |
-| **Release String (`uname -r`)** | `4.4.302-catgroupmeow-v3.7.12` |
-| **Reference Build Environment** | Container `root@13b8243f5762`, `gcc version 8.4.0 (Ubuntu/Linaro 8.4.0-3ubuntu1)` |
 | **Boot Partition** | `/dev/block/platform/11120000.ufs/by-name/BOOT` (`-> /dev/block/sda7`) |
 
 ---
 
-## 1. Requirements
+## 2. Download Kernel Sources & Config
 
-### Host OS & Packages (Ubuntu / Debian)
-
-Install the standard Linux 4.4 ARM64 cross-compilation dependencies:
+Download the source tarball from the [**`v3.7.12` GitHub Release**](https://github.com/catgroupmeowoffical/kernel/releases/tag/v3.7.12) and clone this repository for the exact config, patches, and docs:
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y \
-  bc bison flex build-essential libncurses5-dev libssl-dev \
-  libelf-dev kmod cpio python3 git curl xz-utils lz4 device-tree-compiler \
-  gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+git clone https://github.com/catgroupmeowoffical/kernel.git cgm-kernel-meta
+cd cgm-kernel-meta
+
+# Download and extract the full source tree tarball from Releases (replace with gh or browser if private)
+gh release download v3.7.12 -R catgroupmeowoffical/kernel \
+  -p 'linux-4.4.302-catgroupmeow-v3.7.12-src.tar.xz'
+
+tar -xJf linux-4.4.302-catgroupmeow-v3.7.12-src.tar.xz
+cd linux-4.4.302-catgroupmeow-v3.7.12
 ```
 
-*(Note: for `boot.img` packing, you will also need `mkbootimg` from AOSP `system/tools/mkbootimg` or an AnyKernel3 flashable template.)*
-
-### Recommended Cross-Compiler (GCC 8.x)
-
-Checking `/proc/version` on the running device confirms the kernel was compiled with:
-
-```text
-gcc version 8.4.0 (Ubuntu/Linaro 8.4.0-3ubuntu1)
-```
-
-Because Linux `4.4.x` is an older LTS codebase, **we strongly recommend an `aarch64-linux-gnu-gcc` 8.x toolchain** (such as Ubuntu/Linaro GCC `8.4.0` or kernel.org `gcc-8.5.0-nolibc` for `aarch64-linux`). Modern GCC `12+` / `13+` compilers introduce stricter warnings-as-errors that often break Linux `4.4` builds without extra `KCFLAGS` workarounds (see [Troubleshooting](#7-troubleshooting)).
-
-Example if using a standalone GCC 8.x toolchain (e.g., `/opt/gcc-8.5.0-nolibc/aarch64-linux/bin`):
-
-```bash
-export PATH=/opt/gcc-8.5.0-nolibc/aarch64-linux/bin:$PATH
-export CROSS_COMPILE=aarch64-linux-
-```
-
-If using Ubuntu's system cross-compiler (GCC 8/9):
-
-```bash
-export CROSS_COMPILE=aarch64-linux-gnu-
-```
-
-Verify the compiler before building:
-
-```bash
-${CROSS_COMPILE}gcc --version
-```
+> **Note on source snapshot:** The source tree includes our BakaSU integration (`drivers/kernelsu/`), WireGuard (`net/wireguard/`), Android firmware search paths (`drivers/base/firmware_class.c`), Mali-G71 driver (`drivers/gpu/arm/b_r16p0`), and all CGM patches (also saved separately under `kernel/patches/`).
 
 ---
 
-## 2. Get the Source
+## 3. Apply the Exact Kernel Config
 
-Clone this repository:
+The active running kernel configuration extracted from `/proc/config.gz` (lines `5541–11248`, verified byte-for-byte identical to the build server's `out/.config`) is provided at `kernel/config-4.4.302-catgroupmeow-v3.7.12`.
 
-```bash
-git clone https://github.com/catgroupmeowoffical/kernel.git
-cd kernel
-```
-
-> **Note on Repository State:** At the time of writing, this repository hosts documentation (`docs/`, `SECURITY.md`) and the `s8hid` KernelSU module (`module/`), while the `kernel/` kernel source directory is still pending upload. Once `kernel/` is uploaded (or if you unpack a matching release tarball), enter the kernel source directory:
->
-> ```bash
-> cd kernel
-> ```
-
----
-
-## 3. Get the Active Kernel Config
-
-You can extract the exact configuration of the running kernel directly from `/proc/config.gz` on the Samsung Galaxy S8 (`CONFIG_IKCONFIG_PROC=y` is enabled).
-
-> **CRITICAL WARNING — Two Concatenated Blocks in `/proc/config.gz`:**
-> On `4.4.302-catgroupmeow-v3.7.12`, `/proc/config.gz` (`11,248` lines total) contains **two concatenated kernel configs**:
-> - Lines `1–5540`: a stale `# Linux/arm64 4.4.111 Kernel Configuration` fragment (where `CONFIG_USB_CONFIGFS_F_HID` is **not set** and `CONFIG_LOCALVERSION` is empty).
-> - Lines `5541–11248`: the **active** `# Linux/arm64 4.4.302 Kernel Configuration`.
->
-> Running `zcat /proc/config.gz > .config` without stripping the first block will include stale `4.4.111` values and cause `grep` checks to return misleading results.
-
-Always extract starting from line `5541`:
+> **Important `/proc/config.gz` note:** On the running device, `/proc/config.gz` contains **two concatenated configs** (`11,248` lines total): lines `1–5540` are a stale `4.4.111` header fragment, while lines `5541–11248` are the real active `4.4.302-catgroupmeow-v3.7.12` config. Always use the active block provided in this repository!
 
 ```bash
-# On the phone (via SSH or adb shell), or copy over SSH to your build host:
-adb shell "zcat /proc/config.gz | tail -n +5541" > phone.config
-
-# Verify you captured ONLY the 4.4.302 block (should print exactly 1 header line):
-grep -n "Linux/arm64" phone.config
-# Expected: 3:# Linux/arm64 4.4.302 Kernel Configuration
+mkdir -p out
+cp ../kernel/config-4.4.302-catgroupmeow-v3.7.12 out/.config
 ```
 
----
-
-## 4. Configure
-
-Create an out-of-tree build directory (`out/`), initialize a baseline `defconfig`, apply the extracted active config, and normalize it with `olddefconfig`:
+Alternatively, to start from the base Exynos 8895 defconfig included in the source tree:
 
 ```bash
 export ARCH=arm64
-export CROSS_COMPILE=aarch64-linux-gnu-   # or aarch64-linux- for standalone GCC 8.5
-
-mkdir -p out
-make O=out ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE exynos8895-dreamlte_defconfig
-
-# Overwrite with the verified 4.4.302 config extracted in Step 3
-cp phone.config out/.config
-
-# Resolve any Kconfig dependencies cleanly
-yes "" | make O=out ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE olddefconfig
+export CROSS_COMPILE=aarch64-linux-gnu-
+make O=out ARCH=arm64 exynos8895-dreamlte_defconfig
 ```
 
-### Guaranteed `CONFIG_*` Options (Verified on Device)
-
-All of the following options were verified as **enabled** in the active `4.4.302` block (`zcat /proc/config.gz | tail -n +5541`):
-
-| Option | Active Value | Purpose |
-| :--- | :--- | :--- |
-| `CONFIG_LOCALVERSION` | `"-catgroupmeow-v3.7.12"` | Sets the custom `uname -r` suffix |
-| `CONFIG_LOCALVERSION_AUTO` | *not set* | Prevents `-g<sha>` git hash suffix |
-| `CONFIG_USB_GADGET` | `y` | USB Gadget core framework |
-| `CONFIG_USB_CONFIGFS` | `y` | ConfigFS composite USB gadget interface |
-| `CONFIG_USB_F_HID` | `y` | USB HID gadget function driver |
-| `CONFIG_USB_CONFIGFS_F_HID` | `y` | Exposes `/dev/hidg*` via ConfigFS (required by `module/` `s8hid`) |
-| `CONFIG_ANDROID` | `y` | Android kernel subsystem |
-| `CONFIG_ANDROID_BINDER_IPC` | `y` | Android Binder IPC driver |
-| `CONFIG_ANDROID_BINDER_DEVICES` | `"binder,hwbinder,vndbinder"` | Binder device nodes |
-| `CONFIG_ASHMEM` | `y` | Android Anonymous Shared Memory |
-| `CONFIG_KSU` | `y` | KernelSU support |
-| `CONFIG_KSU_MANUAL_HOOK` | `y` | Manual hook integration (no `kprobes` required) |
-| `CONFIG_MODULES` | `y` | Loadable kernel modules (`.ko`) |
-| `CONFIG_IKCONFIG` / `CONFIG_IKCONFIG_PROC` | `y` / `y` | Embeds config and exposes `/proc/config.gz` |
-| `CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE` | *not set* | Produces standalone uncompressed `Image` (DTB kept separate) |
-
-### How to Verify / Force-Enable Required Flags
-
-If you are starting from a stock `defconfig` instead of `phone.config`, ensure the critical HID, Android, and KernelSU options are enabled via `scripts/config` before running `olddefconfig`:
+Refresh the configuration against the tree without changing enabled symbols:
 
 ```bash
-./scripts/config --file out/.config \
-  --set-str LOCALVERSION "-catgroupmeow-v3.7.12" \
-  -d LOCALVERSION_AUTO \
-  -e USB_GADGET \
-  -e USB_CONFIGFS \
-  -e USB_F_HID \
-  -e USB_CONFIGFS_F_HID \
-  -e ANDROID \
-  -e ANDROID_BINDER_IPC \
-  -e ASHMEM \
-  -e MODULES
-
-make O=out ARCH=$ARCH CROSS_COMPILE=$CROSS_COMPILE olddefconfig
-```
-
-Verify the final `out/.config`:
-
-```bash
-grep -E '^(CONFIG_LOCALVERSION|CONFIG_USB_CONFIGFS_F_HID|CONFIG_USB_F_HID|CONFIG_ANDROID|CONFIG_ANDROID_BINDER_IPC|CONFIG_ANDROID_BINDER_DEVICES|CONFIG_ASHMEM|CONFIG_KSU|CONFIG_KSU_MANUAL_HOOK)=' out/.config
+export ARCH=arm64
+export CROSS_COMPILE=aarch64-linux-gnu-
+yes "" | make O=out ARCH=arm64 olddefconfig
 ```
 
 ---
 
-## 5. Build
-
-Run the build using all available CPU threads (or cap to `-j2` / `-j4` on hosts with 4 GB RAM or less to avoid OOM):
+## 4. Build the Kernel
 
 ```bash
-make -j$(nproc) O=out ARCH=arm64 CROSS_COMPILE=$CROSS_COMPILE Image dtbs modules
+export ARCH=arm64
+export CROSS_COMPILE=aarch64-linux-gnu-
+export KBUILD_BUILD_USER=root
+export KBUILD_BUILD_HOST=build
+
+# Optional: override LOCALVERSION (already set in out/.config)
+# ./scripts/config --file out/.config --set-str LOCALVERSION "-catgroupmeow-v3.7.12"
+
+make O=out ARCH=arm64 -j$(nproc)
 ```
 
-> **Note:** If the source tree separates or omits `arch/arm64/boot/dts/` (as done when keeping the stock/LineageOS DTB), build `Image` and `modules` without `dtbs`:
->
-> ```bash
-> make -j$(nproc) O=out ARCH=arm64 CROSS_COMPILE=$CROSS_COMPILE Image modules
-> ```
-
-Optional: collect built kernel modules into a staging directory:
+Verify key features in `out/.config` before or after building:
 
 ```bash
-make O=out ARCH=arm64 CROSS_COMPILE=$CROSS_COMPILE INSTALL_MOD_PATH=../modules-out modules_install
+grep -E '^(CONFIG_LOCALVERSION|CONFIG_KSU|CONFIG_USB_F_HID|CONFIG_USB_CONFIGFS_F_HID|CONFIG_ANDROID_BINDER_IPC|CONFIG_ASHMEM|CONFIG_WIREGUARD|CONFIG_MALI_MIDGARD)=' out/.config
 ```
+
+The compiled kernel image is written to:
+
+```text
+out/arch/arm64/boot/Image
+```
+
+Expected size is ~33–34 MB uncompressed (`34,235,640` bytes for the `#15 SMP PREEMPT` release build).
 
 ---
 
-## 6. Output Artifacts
+## 5. Package & Flash (AnyKernel3)
 
-After a successful build, the main artifacts are located under `out/`:
+> **Warning:** Always back up your current `boot` partition in TWRP before flashing a custom kernel.
 
-| Artifact | Path | Description |
-| :--- | :--- | :--- |
-| **Kernel Image** | `out/arch/arm64/boot/Image` | Uncompressed ARM64 kernel binary (`CONFIG_BUILD_ARM64_APPENDED_DTB_IMAGE` is not set) |
-| **Device Tree Blobs** | `out/arch/arm64/boot/dts/exynos/*.dtb` | Compiled Exynos 8895 DTBs (when `dtbs` is built) |
-| **Kernel Modules** | `out/**/*.ko` (or `../modules-out/`) | Loadable kernel modules |
-| **Symbols & Debug ELF** | `out/vmlinux`, `out/System.map`, `out/Module.symvers` | Unstripped ELF and symbol map for debugging / out-of-tree module builds |
-
----
-
-## 7. Pack `boot.img`
-
-You can package the compiled `Image` either with `mkbootimg` or with an AnyKernel3 zip.
-
-### Option A: `mkbootimg`
-
-First, pull your current device `boot.img` (or extract `ramdisk.cpio.gz` and `dtb.img` from your existing ROM/TWRP backup) because **ramdisk, DTB, cmdline, and offsets depend on your ROM and recovery**:
-
-```bash
-# Example on-device dump (requires root)
-dd if=/dev/block/platform/11120000.ufs/by-name/BOOT of=/sdcard/stock-boot.img bs=4M
-```
-
-Repack with `mkbootimg` using Galaxy S8 (`exynos8895` / `dreamlte`) standard base and offsets:
-
-```bash
-mkbootimg \
-  --kernel out/arch/arm64/boot/Image \
-  --ramdisk ramdisk.cpio.gz \
-  --dt dtb.img \
-  --cmdline "console=ram oops=panic ..." \
-  --base 0x10000000 \
-  --kernel_offset 0x00008000 \
-  --ramdisk_offset 0x01000000 \
-  --tags_offset 0x00000100 \
-  --pagesize 2048 \
-  --os_version 14.0.0 \
-  --os_patch_level 2024-08 \
-  -o boot-catgroupmeow.img
-```
-
-> **Note:** Exact `--ramdisk_offset`, `--tags_offset`, `--cmdline`, `--os_version`, and whether `--dt` (Samsung `dtbhtoolExynos` dt.img) vs `--second` is used **must match the values printed when unpacking your ROM's stock `boot.img`** (`unpackbootimg` / `magiskboot unpack`).
-
-### Option B: AnyKernel3 (Recommended for TWRP Flashing)
-
-To avoid altering your existing ramdisk or DTB, place `out/arch/arm64/boot/Image` inside an **AnyKernel3** zip configured for `dreamlte` (`BLOCK=auto`, `IS_SLOT_DEVICE=0`, `split_boot; flash_boot;`) and flash it from TWRP. Always take a TWRP backup of the `Boot` partition beforehand.
+1. Place `out/arch/arm64/boot/Image` into your AnyKernel3 `dreamlte` template directory alongside `anykernel.sh`, `META-INF/`, and `tools/`.
+2. Create the flashable zip:
+   ```bash
+   zip -r9 Kernel-catgroupmeow-v3.7.12-dreamlte.zip anykernel.sh Image META-INF tools
+   ```
+3. Boot into **TWRP**, take a backup of **Boot**, and flash the `.zip`.
+4. Reboot and verify:
+   ```bash
+   adb shell uname -a
+   # Expected: Linux ... 4.4.302-catgroupmeow-v3.7.12 #... SMP PREEMPT ... aarch64
+   ```
 
 ---
 
-## 8. Verify (After Flashing)
+## 6. Installing the Included HID KernelSU Module (`s8hid v4.4`)
 
-Boot the device and run the following checks via SSH, Termux, or `adb shell`:
+After booting the kernel, install our companion USB HID Keyboard+Mouse module from [`hid-module-v1.0`](https://github.com/catgroupmeowoffical/kernel/releases/tag/hid-module-v1.0) (source in [`module/`](../module/)):
 
 ```bash
-# 1. Verify kernel release string
-uname -r
-# Expected: 4.4.302-catgroupmeow-v3.7.12
-
-# 2. Verify full uname and build metadata
-uname -a
-cat /proc/version
-
-# 3. Verify HID gadget, Android Binder, Ashmem, and KernelSU in active config
-zcat /proc/config.gz | tail -n +5541 | grep -E '^(CONFIG_USB_CONFIGFS_F_HID|CONFIG_USB_F_HID|CONFIG_ANDROID|CONFIG_ANDROID_BINDER_IPC|CONFIG_ASHMEM|CONFIG_KSU)='
-
-# 4. Verify USB HID gadget subsystem is available for the module/ scripts
-ls -la /sys/class/hidg /config/usb_gadget 2>/dev/null || true
+su -c "ksud module install /sdcard/Download/hid-module-v1.0.zip"
 ```
+
+Or install it through the KernelSU Manager app and reboot.
 
 ---
 
-## 9. Troubleshooting
+## 7. CGM Patch Series Reference
 
-### 1. Build Errors with Modern GCC (`gcc-12` / `gcc-13`+) on Linux `4.4`
+Individual unified diffs extracted against the `v3.4` base tree are kept in `kernel/patches/` for review:
 
-- **Symptom:** Compilation aborts on warnings promoted to errors (`-Werror`), such as `-Wstringop-truncation`, `-Wpacked-not-aligned`, `-Warray-bounds`, `-Wattribute-alias`, or `unrecognized command line option '-Wno-gcc-compat'`.
-- **Cause:** Linux `4.4.302` was written for older GCC toolchains (reference build used **GCC 8.4.0**). Newer host cross-compilers (Ubuntu 22.04/24.04 default `aarch64-linux-gnu-gcc` 11/12/13) are much stricter.
-- **Fix:**
-  1. Install and use **GCC 8.x or 9.x** (`aarch64-linux-gnu-gcc-8` or standalone `gcc-8.5.0-nolibc`).
-  2. If forced to test with a newer GCC, suppress fatal warning flags via `KCFLAGS`:
-     ```bash
-     make -j$(nproc) O=out ARCH=arm64 CROSS_COMPILE=$CROSS_COMPILE \
-       KCFLAGS="-Wno-error -Wno-stringop-truncation -Wno-packed-not-aligned" Image
-     ```
-
-### 2. `/proc/config.gz` Shows `CONFIG_USB_CONFIGFS_F_HID is not set`
-
-- **Symptom:** `zcat /proc/config.gz | grep CONFIG_USB_CONFIGFS_F_HID` prints `# CONFIG_USB_CONFIGFS_F_HID is not set` first.
-- **Cause:** `/proc/config.gz` contains a stale `4.4.111` block on lines `1–5540` before the active `4.4.302` block on lines `5541–11248`.
-- **Fix:** Always slice from line `5541`:
-  ```bash
-  zcat /proc/config.gz | tail -n +5541 | grep CONFIG_USB_CONFIGFS_F_HID
-  # Output: CONFIG_USB_CONFIGFS_F_HID=y
-  ```
-
-### 3. `find: 'arch/arm64/boot/dts/': No such file or directory` or Missing `dtbs`
-
-- **Symptom:** Running `make dtbs` fails or warns when the tree omits DTS files.
-- **Fix:** Build `Image` (and `modules`) only, and flash via AnyKernel3 (`split_boot; flash_boot;`) or reuse the stock `dtb.img` from your device's existing `boot.img`.
-
-### 4. KernelSU Compilation / Hook Errors on Linux `4.4`
-
-- **Symptom:** Errors such as `unknown type name 'syscall_fn_t'`, `implicit declaration of function 'MODULE_IMPORT_NS'`, or missing `uapi/supercall.h`.
-- **Cause:** Linux `4.4` does not support newer GKI/kprobe/syscall-table KernelSU hooks (`CONFIG_KPROBES` is not used here).
-- **Fix:** Ensure you use a Linux `4.4`-compatible KernelSU branch with **manual hooks** (`CONFIG_KSU_MANUAL_HOOK=y`), where hooks are placed in `kernel/reboot.c`, `fs/exec.c`, `fs/open.c`, and `fs/stat.c`.
-
-### 5. Out-of-Memory (`cc1` Killed) During `make -j$(nproc)`
-
-- **Symptom:** Compiler processes exit with `Killed` or `signal 9` on 2–4 GB RAM VMs/containers.
-- **Fix:** Reduce parallelism to `-j2` or `-j4`:
-  ```bash
-  make -j2 O=out ARCH=arm64 CROSS_COMPILE=$CROSS_COMPILE Image modules
-  ```
-
-### 6. AnyKernel3 `ERROR 1` in TWRP
-
-- **Symptom:** TWRP aborts when `getprop ro.product.device` returns an empty string in recovery.
-- **Fix:** Set `do.devicecheck=0` inside `properties() { ... }` in `anykernel.sh` or handle empty `getprop` values gracefully as a non-fatal warning.
+| Patch | File(s) | Purpose |
+| --- | --- | --- |
+| `01-f_hid-cgm-v38-v50.patch` | `drivers/usb/gadget/function/f_hid.c` | Churn-safe unbind/rebind (UAF/double-free fix), `req->status` leak fix, NUL padding trim, host protocol (`SET_PROTOCOL`/`GET_PROTOCOL`) handling |
+| `02-configfs-cgm-v43-v44.patch` | `drivers/usb/gadget/configfs.c` | Bind HID functions first & keep HID alive across Android USB-set changes *(snapshot modified at 18:06 UTC, right after `#16`)* |
+| `03-jump-label-init-cgm-v42.patch` | `init/main.c` | Restore missing `jump_label_init()` call to prevent `STATIC_KEY_CHECK_USE()` warnings |
+| `04-ramoops-panic-fixes-cgm-v45-v46.patch` | `drivers/staging/samsung/sec_debug.c`, `arch/arm64/kernel/smp.c` | Prevent `sec_debug_dump_cpu_stat()` and idle CPU stop dumps from evicting real Oops/Call trace from the 27 KB ramoops window |
+| `05-fimc-is2-querycap-cgm-v47.patch` | `drivers/media/platform/exynos/fimc-is2/fimc-is-video-{vra,isp,dis,scc,scp}.c` | Fix `video_drvdata()` pointer type mismatch oops during `VIDIOC_QUERYCAP` (e.g., Firefox camera enumeration) |
+| `06-bakasu-manual-hooks.patch` | `fs/exec.c`, `fs/stat.c` | BakaSU manual syscall hooks (`ksu_handle_execveat`, `ksu_handle_stat`, etc.) |
