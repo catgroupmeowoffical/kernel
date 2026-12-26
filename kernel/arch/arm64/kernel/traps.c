@@ -669,9 +669,9 @@ asmlinkage void bad_mode(struct pt_regs *regs, int reason, unsigned int esr)
 asmlinkage void cgm_serror_entry(struct pt_regs *regs, int reason,
 				 unsigned int esr)
 {
-	/* EC bits [31:26]: ESR_ELx_EC_SERROR; syndrome bits [25:0] must be empty */
+	/* EC bits [31:26]: ESR_ELx_EC_SERROR; syndrome payload bits [23:0] must be empty (IL/IDS bits [25:24] are set by hardware on imprecise SErrors) */
 	if ((esr >> ESR_ELx_EC_SHIFT) == ESR_ELx_EC_SERROR &&
-	    (esr & 0x03ffffff) == 0) {
+	    (esr & 0x00ffffff) == 0) {
 		pr_crit_ratelimited(
 			"CGM: tolerated imprecise SError (esr=0x%08x), continuing at pc=0x%016lx\n",
 			esr, regs->pc);
