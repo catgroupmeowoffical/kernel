@@ -43,7 +43,7 @@ We follow a coordinated vulnerability disclosure process:
 
 ### Scope Notes
 
-- Out of scope: intentional root access granted by the device owner via KernelSU (`CONFIG_KSU=y`) or third-party KernelSU/Magisk modules installed by the user.
+- Out of scope: intentional root access granted by the device owner via KernelSU (`CONFIG_KSU=y`) or third-party KernelSU modules installed by the user.
 - In scope: unintended privilege escalation bypassing KernelSU/SELinux policy, memory safety bugs in custom patches/drivers, or insecure kernel build/runtime defaults.
 
 ---
