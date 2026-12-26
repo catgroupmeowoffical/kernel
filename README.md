@@ -157,7 +157,7 @@ uname -a
 - **Jason A. Donenfeld** — [WireGuard](https://www.wireguard.com/) (`net/wireguard`)
 - **weishu & KernelSU / BakaSU contributors** — root solution (`drivers/kernelsu`)
 - **osm0sis (Chris Renshaw)** — [AnyKernel3](https://github.com/osm0sis/AnyKernel3) installer scripts; its `LICENSE` and `README-AK3.md` are retained inside the installer zip
-- **topjohnwu** — `magiskboot` binaries bundled with AnyKernel3 (Apache-2.0, via AK3)
+- **topjohnwu** — `magiskboot` boot-image utility bundled with AnyKernel3 (Apache-2.0; AK3's flashing engine, **not** the Magisk root)
 - **mur44ev / postmarketOS** — Samsung S8 (hero/dream) GPU & device patches
 
 ---
