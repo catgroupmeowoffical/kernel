@@ -99,41 +99,31 @@ adb shell "su -c 'zcat /proc/config.gz | grep -E \"^(CONFIG_ANDROID|CONFIG_ANDRO
 
 ---
 
-## ⌨️ HID-модули для KernelSU (USB HID Gadget)
+## ⌨️ HID-модуль для KernelSU (`s8hid` — собственный модуль CGM)
 
-Проверенные готовые **KernelSU / Magisk модули** на GitHub (все ссылки проверены, отдают HTTP 200 на `2026-12-26`).  
-**Требование для всех модулей:** в ядре должны быть включены `CONFIG_USB_CONFIGFS=y` и `CONFIG_USB_CONFIGFS_F_HID=y` (или модуль `usb_f_hid.ko`).
+Основной готовый **KernelSU-модуль** для этого ядра — собственный модуль **S8 HID Keyboard+Mouse (CGM)** (`id=s8hid`, автор: `catgroupmeow`).  
+Исходники лежат в папке [`module/`](./module), готовый архив для прошивки — в [GitHub Releases (`hid-module-v1.0`)](https://github.com/catgroupmeowoffical/kernel/releases/tag/hid-module-v1.0).  
+**Требование:** в ядре должны быть включены `CONFIG_USB_CONFIGFS=y` и `CONFIG_USB_CONFIGFS_F_HID=y` (ядро `v3.7.12+`).
 
-| Модуль | Версия / Дата | Что умеет | Прямая ссылка ZIP |
-|--------|---------------|-----------|-------------------|
-| **[ravindu644/USB-Arsenal](https://github.com/ravindu644/USB-Arsenal)** | `v1.8.5` (2026-12-12) | Комбайн: **USB HID (клавиатура/мышь)** + Mass Storage/ISO + USB Tether (NCM/RNDIS). Есть официальный KernelSU-модуль, CLI `usb-arsenal`, SELinux-правило и [отдельный APK](https://github.com/ravindu644/USB-Arsenal/releases/download/v1.8.5/usb-arsenal-v1.8.5-8bbfc5f.apk). | [usb-arsenal-v1.8.5-8bbfc5f.zip](https://github.com/ravindu644/USB-Arsenal/releases/download/v1.8.5/usb-arsenal-v1.8.5-8bbfc5f.zip) |
-| **[kelexine/hid-gadget-module](https://github.com/kelexine/hid-gadget-module)** | `v1.38.2` (2026-01-20) | Специализированный **HID-модуль** (статическая сборка `musl`): клавиатура, мышь, медиа-пульт, терминальный UI (`hid-tui`), CLI (`hid-keyboard`, `hid-mouse`, `hid-consumer`), поддержка DuckyScript 3.0. | [hid-gadget-module-v1.38.2.zip](https://github.com/kelexine/hid-gadget-module/releases/download/v1.38.2/hid-gadget-module-v1.38.2.zip) |
-| **[ravindu644/Quacky](https://github.com/ravindu644/Quacky)** | `v1.6.0` (2026-12-12) | Компаньон к `/dev/hidg*` / USB-Arsenal: лёгкий язык сценариев для автоматического ввода клавиш (аналог DuckyScript с проверкой синтаксиса и dry-run). | [quacky-v1.6.0-b5ab16a.zip](https://github.com/ravindu644/Quacky/releases/download/v1.6.0/quacky-v1.6.0-b5ab16a.zip) |
+| Модуль | Версия | Что умеет | Прямая ссылка ZIP |
+|--------|--------|-----------|-------------------|
+| **[s8hid (CGM)](./module)** | `v4.4` (`versionCode 45`) | USB HID-клавиатура (`/dev/hidg0`) + USB HID-мышь (`/dev/hidg1`), авто-восстановление с ротацией PID против кэша Windows, чистая пересборка `клавиатура + мышь + adb`, интеграция с NetHunter chroot (`nhid.sh`), CLI (`typekey.sh`, `mouse.sh`) и WebUI-пульт (`webroot/`). | [hid-module-v1.0.zip](https://github.com/catgroupmeowoffical/kernel/releases/download/hid-module-v1.0/hid-module-v1.0.zip) |
 
 ### Установка в KernelSU
 
-Через приложение: **KernelSU Manager → Модули → Установить из хранилища → выбрать ZIP → Перезагрузить**.
+Через приложение: **KernelSU Manager → Модули → Установить из хранилища → выбрать `hid-module-v1.0.zip` → Перезагрузить**.
 
 Или через терминал (root):
 
 ```bash
-# Пример для USB-Arsenal (после скачивания zip в /sdcard/Download/)
-su -c "ksud module install /sdcard/Download/usb-arsenal-v1.8.5-8bbfc5f.zip"
+# После скачивания hid-module-v1.0.zip в /sdcard/Download/
+su -c "ksud module install /sdcard/Download/hid-module-v1.0.zip"
 su -c "reboot"
 
-# После перезагрузки — проверить готовность ядра:
-su -c "usb-arsenal check"
-```
-
-Для `hid-gadget-module`:
-
-```bash
-su -c "ksud module install /sdcard/Download/hid-gadget-module-v1.38.2.zip"
-su -c "reboot"
-
-# После перезагрузки:
-su -c "hid-setup"   # если гаджет не поднялся сам
-su -c "hid-tui"     # запуск терминального контроллера
+# Проверка и управление после перезагрузки:
+su -c "sh /data/adb/modules/s8hid/typekey.sh status"
+su -c "sh /data/adb/modules/s8hid/mouse.sh click l"
+su -c "sh /data/adb/modules/s8hid/nhid.sh status"
 ```
 
 ### Запасной вариант вручную через `configfs` (без модуля)
