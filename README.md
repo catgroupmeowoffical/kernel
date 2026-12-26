@@ -125,15 +125,45 @@ make O=out ARCH=arm64 olddefconfig && make O=out ARCH=arm64 -j$(nproc)
 
 ---
 
+## Flashing (TWRP)
+
+Flash **`installer-twrp-anykernel3.zip`** from the [v3.7.12 release](https://github.com/catgroupmeowoffical/kernel/releases/tag/v3.7.12) via TWRP. AnyKernel3 writes the kernel `Image` into the `boot` partition (`do.modules=0`, no modules, DTB left untouched).
+
+> **Always take a TWRP `Boot` backup before flashing** — that backup is the one-step rollback.
+
+Full step-by-step guide (TWRP entry, install, rollback, Android support matrix, troubleshooting): **[`docs/FLASHING.md`](docs/FLASHING.md)**
+
+```bash
+uname -a
+# Linux ... 4.4.302-catgroupmeow-v3.7.12 #15 SMP PREEMPT Thu Dec 24 17:05:04 UTC 2026 aarch64 GNU/Linux
+```
+
+---
+
 ## Downloads
 
 | Repository / Release | Asset | Description |
 | --- | --- | --- |
+| [**`kernel` / `v3.7.12`**](https://github.com/catgroupmeowoffical/kernel/releases/tag/v3.7.12) | `installer-twrp-anykernel3.zip` | AnyKernel3 TWRP installer (kernel `Image`, `#15` build — identical to the running kernel) |
 | [**`kernel` / `v3.7.12`**](https://github.com/catgroupmeowoffical/kernel/releases/tag/v3.7.12) | `config-4.4.302-catgroupmeow-v3.7.12` | Exact active kernel `.config` extracted from `/proc/config.gz` |
 | [**`s8hid` / `s8hid-v4.4`**](https://github.com/catgroupmeowoffical/s8hid/releases/tag/s8hid-v4.4) | `s8hid-v4.4.zip` | Our own `s8hid v4.4` KernelSU HID Keyboard+Mouse module |
+
+---
+
+## Credits
+
+- **Samsung Electronics** — Exynos 8895 (`dreamlte`) kernel source drop
+- **ARM Ltd.** — Mali-G71 (Midgard `b_r16p0`) GPU driver in `drivers/gpu/arm/b_r16p0`
+- **Jason A. Donenfeld** — [WireGuard](https://www.wireguard.com/) (`net/wireguard`)
+- **weishu & KernelSU / BakaSU contributors** — root solution (`drivers/kernelsu`)
+- **osm0sis (Chris Renshaw)** — [AnyKernel3](https://github.com/osm0sis/AnyKernel3) installer scripts; its `LICENSE` and `README-AK3.md` are retained inside the installer zip
+- **topjohnwu** — `magiskboot` binaries bundled with AnyKernel3 (Apache-2.0, via AK3)
+- **mur44ev / postmarketOS** — Samsung S8 (hero/dream) GPU & device patches
 
 ---
 
 ## License
 
 This project is licensed under the **GNU General Public License v2.0 (GPLv2)** — see [`LICENSE`](LICENSE) for the full text.
+
+> **Device firmware note:** the tree contains device firmware binaries under `kernel/fw/` (touch, Wi-Fi, DVFS). These are part of the original Samsung Exynos 8895 source release, are **not** covered by the kernel's GPLv2, and remain the property of their respective owners.
