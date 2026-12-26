@@ -17,8 +17,9 @@ Only the current active kernel release is supported with security updates and co
 
 If you discover a security vulnerability in this kernel build, configuration, or repository:
 
-- **Contact:** [jaroslav@catgroupmeow.xyz](mailto:jaroslav@catgroupmeow.xyz)
-- **Initial Response SLA:** Within **72 hours** of receiving your report
+- **How to report:** use GitHub **"Report a vulnerability"** (private security advisory) on this repository — do **not** open a public issue or PR for vulnerabilities
+- **Response SLA:** within **72 hours** of receiving your report
+- **Contributions:** regular changes go through **pull requests** — the maintainer reviews and merges genuinely good ones (see [`CONTRIBUTING.md`](CONTRIBUTING.md))
 
 ### What to Include in Your Report
 
