@@ -10,7 +10,7 @@ How to install **CatGroupMeow Kernel `4.4.302-catgroupmeow-v3.7.12`** on a Samsu
 | --- | --- |
 | `Image` | The kernel binary — `Linux version 4.4.302-catgroupmeow-v3.7.12 #15 SMP PREEMPT Thu Dec 24 17:05:04 UTC 2026` (same build that runs on the reference device) |
 | `anykernel.sh` | AnyKernel3 config: `BLOCK=boot` (auto-detected via `/dev/block/platform/*/by-name/boot`), `do.modules=0` (no modules installed), `do.devicecheck=0` |
-| `META-INF/`, `tools/` | AnyKernel3 updater + `magiskboot`/`busybox` (osm0sis / topjohnwu, licenses kept in `LICENSE` / `README-AK3.md` inside the zip) |
+| `META-INF/`, `tools/` | AnyKernel3 updater + `busybox` + the `magiskboot` boot-image utility (its **only** role here is unpack/repack of `boot.img` — nothing in the zip installs Magisk root; licenses kept in `LICENSE` / `README-AK3.md` inside the zip) |
 
 > **Note:** the zip contains the kernel `Image` only — it does **not** flash a device tree blob. The DTB already present in your `boot` partition is left untouched, which is correct here: the CGM patches (USB ConfigFS HID persistence, BakaSU manual hooks, jump-label init, ramoops fixes, fimc-is2 querycap) do not modify the DTB.
 
