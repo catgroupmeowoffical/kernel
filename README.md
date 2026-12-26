@@ -1,403 +1,202 @@
-Linux kernel release 4.x <http://kernel.org/>
-
-These are the release notes for Linux version 4.  Read them carefully,
-as they tell you what this is all about, explain how to install the
-kernel, and what to do if something goes wrong. 
-
-WHAT IS LINUX?
-
-  Linux is a clone of the operating system Unix, written from scratch by
-  Linus Torvalds with assistance from a loosely-knit team of hackers across
-  the Net. It aims towards POSIX and Single UNIX Specification compliance.
-
-  It has all the features you would expect in a modern fully-fledged Unix,
-  including true multitasking, virtual memory, shared libraries, demand
-  loading, shared copy-on-write executables, proper memory management,
-  and multistack networking including IPv4 and IPv6.
+# 🐾 CatGroupMeow Kernel — Samsung Galaxy S8 (Exynos 8895)
 
-  It is distributed under the GNU General Public License - see the
-  accompanying COPYING file for more details. 
-
-ON WHAT HARDWARE DOES IT RUN?
-
-  Although originally developed first for 32-bit x86-based PCs (386 or higher),
-  today Linux also runs on (at least) the Compaq Alpha AXP, Sun SPARC and
-  UltraSPARC, Motorola 68000, PowerPC, PowerPC64, ARM, Hitachi SuperH, Cell,
-  IBM S/390, MIPS, HP PA-RISC, Intel IA-64, DEC VAX, AMD x86-64, AXIS CRIS,
-  Xtensa, Tilera TILE, AVR32, ARC and Renesas M32R architectures.
-
-  Linux is easily portable to most general-purpose 32- or 64-bit architectures
-  as long as they have a paged memory management unit (PMMU) and a port of the
-  GNU C compiler (gcc) (part of The GNU Compiler Collection, GCC). Linux has
-  also been ported to a number of architectures without a PMMU, although
-  functionality is then obviously somewhat limited.
-  Linux has also been ported to itself. You can now run the kernel as a
-  userspace application - this is called UserMode Linux (UML).
-
-DOCUMENTATION:
-
- - There is a lot of documentation available both in electronic form on
-   the Internet and in books, both Linux-specific and pertaining to
-   general UNIX questions.  I'd recommend looking into the documentation
-   subdirectories on any Linux FTP site for the LDP (Linux Documentation
-   Project) books.  This README is not meant to be documentation on the
-   system: there are much better sources available.
+<div align="center">
 
- - There are various README files in the Documentation/ subdirectory:
-   these typically contain kernel-specific installation notes for some 
-   drivers for example. See Documentation/00-INDEX for a list of what
-   is contained in each file.  Please read the Changes file, as it
-   contains information about the problems, which may result by upgrading
-   your kernel.
-
- - The Documentation/DocBook/ subdirectory contains several guides for
-   kernel developers and users.  These guides can be rendered in a
-   number of formats:  PostScript (.ps), PDF, HTML, & man-pages, among others.
-   After installation, "make psdocs", "make pdfdocs", "make htmldocs",
-   or "make mandocs" will render the documentation in the requested format.
+![Kernel Version](https://img.shields.io/badge/version-3.7.12--catgroupmeow--v3.7.12-blue?style=for-the-badge)
+![Arch](https://img.shields.io/badge/arch-ARM64%20(exynos8895)-orange?style=for-the-badge)
+![GPU](https://img.shields.io/badge/GPU-Mali--G71-purple?style=for-the-badge)
+![License](https://img.shields.io/badge/license-GPLv2-green?style=for-the-badge)
+![Repo Status](https://img.shields.io/badge/sources-docs%20only%20(not%20uploaded)-yellow?style=for-the-badge)
 
-INSTALLING the kernel source:
+**Документация репозитория ядра для Samsung Galaxy S8 (SM-G950F / `dreamlte`, Exynos 8895, Mali-G71)**
 
- - If you install the full sources, put the kernel tarball in a
-   directory where you have permissions (eg. your home directory) and
-   unpack it:
+</div>
 
-     xz -cd linux-4.X.tar.xz | tar xvf -
+---
 
-   Replace "X" with the version number of the latest kernel.
+## ⚠️ Важно о текущем состоянии репозитория
 
-   Do NOT use the /usr/src/linux area! This area has a (usually
-   incomplete) set of kernel headers that are used by the library header
-   files.  They should match the library, and not get messed up by
-   whatever the kernel-du-jour happens to be.
+На текущий момент (`2026-12-26`) репозиторий [`catgroupmeowoffical/kernel`](https://github.com/catgroupmeowoffical/kernel) является **приватным** (не форком) и содержит **только 2 файла**:
 
- - You can also upgrade between 4.x releases by patching.  Patches are
-   distributed in the xz format.  To install by patching, get all the
-   newer patch files, enter the top level directory of the kernel source
-   (linux-4.X) and execute:
+- `README.md` (ранее содержал оригинальный `README` от upstream **Linux kernel release 4.x**)
+- `LICENSE` (оригинальный текст **GNU GPL v2** с преамбулой Линуса Торвальдса)
 
-     xz -cd ../patch-4.x.xz | patch -p1
+Исходный код ядра (`Makefile`, `arch/arm64/`, `drivers/`, `init/Kconfig`, `defconfig`, `patches/`, `SECURITY*`, `MAINTAINERS`) **в репозиторий пока не загружен**, поэтому проверка Makefiles, модулей `.ko`, патчей и `defconfig` по файлам репозитория невозможна до публикации исходников.
 
-   Replace "x" for all versions bigger than the version "X" of your current
-   source tree, _in_order_, and you should be ok.  You may want to remove
-   the backup files (some-file-name~ or some-file-name.orig), and make sure
-   that there are no failed patches (some-file-name# or some-file-name.rej).
-   If there are, either you or I have made a mistake.
+### Почему указана версия `3.7.12-catgroupmeow-v3.7.12`?
 
-   Unlike patches for the 4.x kernels, patches for the 4.x.y kernels
-   (also known as the -stable kernels) are not incremental but instead apply
-   directly to the base 4.x kernel.  For example, if your base kernel is 4.0
-   and you want to apply the 4.0.3 patch, you must not first apply the 4.0.1
-   and 4.0.2 patches. Similarly, if you are running kernel version 4.0.2 and
-   want to jump to 4.0.3, you must first reverse the 4.0.2 patch (that is,
-   patch -R) _before_ applying the 4.0.3 patch. You can read more on this in
-   Documentation/applying-patches.txt
+| Проверка | Результат |
+|----------|-----------|
+| `cdn.kernel.org` — `linux-3.7.10.tar.xz` | **HTTP 200** (последний официальный релиз ветки 3.7.x, февраль 2013) |
+| `cdn.kernel.org` — `linux-3.7.11.tar.xz` / `3.7.12` | **HTTP 404** (в upstream Linux версии 3.7.12 не существовало) |
+| Оригинальный `README.md` в этом репо | `Linux kernel release 4.x <http://kernel.org/>` |
+| `cdn.kernel.org` — `linux-4.4.111.tar.xz` | **HTTP 200** (база ядра **Linux 4.4 LTS**, которая реально используется на Exynos 8895 / Galaxy S8) |
 
-   Alternatively, the script patch-kernel can be used to automate this
-   process.  It determines the current kernel version and applies any
-   patches found.
+> **Вывод:** строка `3.7.12-catgroupmeow-v3.7.12` — скорее всего кастомный тег/версия сборки (`LOCALVERSION`), либо изменённый вывод `uname -r`, а реальная база ядра для Samsung Galaxy S8 (Exynos 8895) — **Linux 4.4.x**. Точную версию можно проверить прямо на телефоне:
+> ```bash
+> adb shell cat /proc/version
+> ```
 
-     linux/scripts/patch-kernel linux
+---
 
-   The first argument in the command above is the location of the
-   kernel source.  Patches are applied from the current directory, but
-   an alternative directory can be specified as the second argument.
+## 📋 Возможности (паспорт и статус проверки)
 
- - Make sure you have no stale .o files and dependencies lying around:
+| Категория | Описание | Статус в репозитории |
+|-----------|----------|----------------------|
+| **Устройство** | Samsung Galaxy S8 (`exynos8895`, ARM64, Mali-G71) | Заявлено автором (подтверждается работой Mali-G71 `v1.r16p0-01rel0` на Android 14 SDK 34) |
+| **База ядра** | В оригинальном `README.md` — `Linux kernel release 4.x` (типично для S8: `4.4.x`) | Требует загрузки исходников |
+| **Мультизадачность и VM** | Настоящая многозадачность, виртуальная память, COW, IPv4/IPv6 | Указано в оригинальном upstream `README` |
+| **KernelSU / root** | Поддержка модулей KernelSU (включая HID-гаджеты) | Исходники/патчи не загружены; проверить на устройстве |
+| **USB HID Gadget** | Требуются `CONFIG_USB_CONFIGFS=y` и `CONFIG_USB_CONFIGFS_F_HID=y` | `defconfig` не загружен; проверить через `/proc/config.gz` |
+| **Модули (`.ko`) / Makefiles** | Сборка драйверов и внешних модулей | Файлы `Makefile` отсутствуют в репо |
+| **Безопасность** | Файл `SECURITY*` отсутствует; в оригинальном `README` указан стандартный порядок отчётов об Oops/`CONFIG_KALLSYMS` | Требуется загрузка дерева ядра |
 
-     cd linux
-     make mrproper
+---
 
-   You should now have the sources correctly installed.
+## 🐛 История коммитов и выявленные расхождения
 
-SOFTWARE REQUIREMENTS
+| Коммит / Пункт | Тип | Описание |
+|----------------|-----|----------|
+| `db9a3a5` | `init` | `Initial commit`: добавлен `LICENSE` (шаблон Apache 2.0) и заглушка `README.md` (`# kernel`) |
+| `f39918f` | `license` | `Update LICENSE`: Apache 2.0 заменён на **GNU GPL v2** с примечанием Линуса Торвальдса (копия `COPYING` из Linux) |
+| `0d8bc5b` | `docs` | `Update README.md`: вставлен оригинальный `README` от upstream **Linux 4.x** (+403/−1 строки) |
+| `6388562` | `empty` | `Update README.md`: пустой коммит (0 изменённых файлов) |
+| **Расхождение версий** | `info` | В названии указана `3.7.12` (не существует на `kernel.org`), а в `README.md` — `Linux kernel release 4.x` (Galaxy S8 использует `4.4.x`) |
+| **Отсутствие исходников** | `gap` | Нет дерева исходников, `Makefile`, `defconfig`, `patches/`, `MAINTAINERS`, `SECURITY*` и релизов (GitHub Releases пусты) |
 
-   Compiling and running the 4.x kernels requires up-to-date
-   versions of various software packages.  Consult
-   Documentation/Changes for the minimum version numbers required
-   and how to get updates for these packages.  Beware that using
-   excessively old versions of these packages can cause indirect
-   errors that are very difficult to track down, so don't assume that
-   you can just update packages when obvious problems arise during
-   build or operation.
+---
 
-BUILD directory for the kernel:
+## 📱 Поддержка Android
 
-   When compiling the kernel, all output files will per default be
-   stored together with the kernel source code.
-   Using the option "make O=output/dir" allow you to specify an alternate
-   place for the output files (including .config).
-   Example:
+Поскольку `defconfig` в репозитории отсутствует, ниже приведено сравнение **теоретического Linux 3.7.x** и **реальной платформы S8 (Linux 4.4.x)**, а также инструкция проверки нужных флагов на самом телефоне.
 
-     kernel source code: /usr/src/linux-4.X
-     build directory:    /home/name/build/kernel
+| Версия Android | На гипотетическом Linux 3.7.x | На реальном Exynos 8895 (Linux 4.4.x) | Примечание |
+|----------------|-------------------------------|----------------------------------------|------------|
+| **Android 7.0 / 7.1 (Nougat)** | ❌ Нет (на S8 с завода 7.0 шёл с 4.4) | ✅ Да | Родная версия Samsung Galaxy S8 |
+| **Android 8.0 / 8.1 (Oreo)** | ❌ Нет | ✅ Да | Официальное обновление Samsung |
+| **Android 9.0 (Pie)** | ❌ Нет | ✅ Да | Последний официальный One UI 1.0 |
+| **Android 10–13 (кастомные ROM)** | ❌ Нет | ⚠️ Неофициально (кастомные порты) | Treble/GSI на Exynos 8895 требует ядро 4.4+ и бэкпорты |
+| **Android 14 (SDK 34, кастом)** | ❌ Нет | ⚠️ Неофициально (кастом, используется на устройстве) | Полный GKI/современные требования рассчитаны на 4.14+/4.19+/5.4+, часть функций бэкпортируется |
 
-   To configure and build the kernel, use:
+### Проверка опций ядра прямо на телефоне
 
-     cd /usr/src/linux-4.X
-     make O=/home/name/build/kernel menuconfig
-     make O=/home/name/build/kernel
-     sudo make O=/home/name/build/kernel modules_install install
+Подключите телефон и выполните (нужен root или доступ к `/proc/config.gz`):
 
-   Please note: If the 'O=output/dir' option is used, then it must be
-   used for all invocations of make.
+```bash
+adb shell "su -c 'uname -a; cat /proc/version'"
+adb shell "su -c 'zcat /proc/config.gz | grep -E \"^(CONFIG_ANDROID|CONFIG_ANDROID_BINDER|CONFIG_ASHMEM|CONFIG_USB_CONFIGFS|CONFIG_USB_CONFIGFS_F_HID|CONFIG_USB_F_HID|CONFIG_HID)=\"'"
+```
 
-CONFIGURING the kernel:
+| Флаг `Kconfig` | Зачем нужен |
+|----------------|-------------|
+| `CONFIG_ANDROID` | Базовая подсистема Android |
+| `CONFIG_ANDROID_BINDER_IPC` | Межпроцессное взаимодействие (Binder) |
+| `CONFIG_ASHMEM` | Анонимная разделяемая память Android (на новых ядрах заменяется `memfd`) |
+| `CONFIG_USB_CONFIGFS` | Современный интерфейс USB Gadget через `configfs` (нужен для HID-модулей) |
+| `CONFIG_USB_CONFIGFS_F_HID` | Функция USB HID (клавиатура/мышь) для `configfs` → создаёт `/dev/hidg*` |
 
-   Do not skip this step even if you are only upgrading one minor
-   version.  New configuration options are added in each release, and
-   odd problems will turn up if the configuration files are not set up
-   as expected.  If you want to carry your existing configuration to a
-   new version with minimal work, use "make oldconfig", which will
-   only ask you for the answers to new questions.
+> **Если `zcat /proc/config.gz` недоступен**, проверьте `ls /config/usb_gadget/` и `ls /sys/kernel/config/usb_gadget/`.
 
- - Alternative configuration commands are:
+---
 
-     "make config"      Plain text interface.
+## ⌨️ HID-модули для KernelSU (USB HID Gadget)
 
-     "make menuconfig"  Text based color menus, radiolists & dialogs.
+Проверенные готовые **KernelSU / Magisk модули** на GitHub (все ссылки проверены, отдают HTTP 200 на `2026-12-26`).  
+**Требование для всех модулей:** в ядре должны быть включены `CONFIG_USB_CONFIGFS=y` и `CONFIG_USB_CONFIGFS_F_HID=y` (или модуль `usb_f_hid.ko`).
 
-     "make nconfig"     Enhanced text based color menus.
+| Модуль | Версия / Дата | Что умеет | Прямая ссылка ZIP |
+|--------|---------------|-----------|-------------------|
+| **[ravindu644/USB-Arsenal](https://github.com/ravindu644/USB-Arsenal)** | `v1.8.5` (2026-12-12) | Комбайн: **USB HID (клавиатура/мышь)** + Mass Storage/ISO + USB Tether (NCM/RNDIS). Есть официальный KernelSU-модуль, CLI `usb-arsenal`, SELinux-правило и [отдельный APK](https://github.com/ravindu644/USB-Arsenal/releases/download/v1.8.5/usb-arsenal-v1.8.5-8bbfc5f.apk). | [usb-arsenal-v1.8.5-8bbfc5f.zip](https://github.com/ravindu644/USB-Arsenal/releases/download/v1.8.5/usb-arsenal-v1.8.5-8bbfc5f.zip) |
+| **[kelexine/hid-gadget-module](https://github.com/kelexine/hid-gadget-module)** | `v1.38.2` (2026-01-20) | Специализированный **HID-модуль** (статическая сборка `musl`): клавиатура, мышь, медиа-пульт, терминальный UI (`hid-tui`), CLI (`hid-keyboard`, `hid-mouse`, `hid-consumer`), поддержка DuckyScript 3.0. | [hid-gadget-module-v1.38.2.zip](https://github.com/kelexine/hid-gadget-module/releases/download/v1.38.2/hid-gadget-module-v1.38.2.zip) |
+| **[ravindu644/Quacky](https://github.com/ravindu644/Quacky)** | `v1.6.0` (2026-12-12) | Компаньон к `/dev/hidg*` / USB-Arsenal: лёгкий язык сценариев для автоматического ввода клавиш (аналог DuckyScript с проверкой синтаксиса и dry-run). | [quacky-v1.6.0-b5ab16a.zip](https://github.com/ravindu644/Quacky/releases/download/v1.6.0/quacky-v1.6.0-b5ab16a.zip) |
 
-     "make xconfig"     X windows (Qt) based configuration tool.
+### Установка в KernelSU
 
-     "make gconfig"     X windows (GTK+) based configuration tool.
+Через приложение: **KernelSU Manager → Модули → Установить из хранилища → выбрать ZIP → Перезагрузить**.
 
-     "make oldconfig"   Default all questions based on the contents of
-                        your existing ./.config file and asking about
-                        new config symbols.
+Или через терминал (root):
 
-     "make silentoldconfig"
-                        Like above, but avoids cluttering the screen
-                        with questions already answered.
-                        Additionally updates the dependencies.
+```bash
+# Пример для USB-Arsenal (после скачивания zip в /sdcard/Download/)
+su -c "ksud module install /sdcard/Download/usb-arsenal-v1.8.5-8bbfc5f.zip"
+su -c "reboot"
 
-     "make olddefconfig"
-                        Like above, but sets new symbols to their default
-                        values without prompting.
+# После перезагрузки — проверить готовность ядра:
+su -c "usb-arsenal check"
+```
 
-     "make defconfig"   Create a ./.config file by using the default
-                        symbol values from either arch/$ARCH/defconfig
-                        or arch/$ARCH/configs/${PLATFORM}_defconfig,
-                        depending on the architecture.
+Для `hid-gadget-module`:
 
-     "make ${PLATFORM}_defconfig"
-                        Create a ./.config file by using the default
-                        symbol values from
-                        arch/$ARCH/configs/${PLATFORM}_defconfig.
-                        Use "make help" to get a list of all available
-                        platforms of your architecture.
+```bash
+su -c "ksud module install /sdcard/Download/hid-gadget-module-v1.38.2.zip"
+su -c "reboot"
 
-     "make allyesconfig"
-                        Create a ./.config file by setting symbol
-                        values to 'y' as much as possible.
+# После перезагрузки:
+su -c "hid-setup"   # если гаджет не поднялся сам
+su -c "hid-tui"     # запуск терминального контроллера
+```
 
-     "make allmodconfig"
-                        Create a ./.config file by setting symbol
-                        values to 'm' as much as possible.
+### Запасной вариант вручную через `configfs` (без модуля)
 
-     "make allnoconfig" Create a ./.config file by setting symbol
-                        values to 'n' as much as possible.
+Если в ядре включены `CONFIG_USB_CONFIGFS=y` и `CONFIG_USB_CONFIGFS_F_HID=y`, но модуль не нужен или не срабатывает, HID-клавиатуру можно создать напрямую:
 
-     "make randconfig"  Create a ./.config file by setting symbol
-                        values to random values.
+```bash
+# Выполнять с root (при переключении UDC отключится ADB по USB!)
+G=/config/usb_gadget/g1
+mkdir -p "$G/functions/hid.usb0"
+echo 1 > "$G/functions/hid.usb0/protocol"      # 1 = keyboard
+echo 1 > "$G/functions/hid.usb0/subclass"      # 1 = boot interface
+echo 8 > "$G/functions/hid.usb0/report_length"
+# report_desc (стандартный дескриптор 8-байтной boot-клавиатуры) записывается в report_desc
+ln -s "$G/functions/hid.usb0" "$G/configs/b.1/"
+# Перепривязка UDC (имя взять из: ls /sys/class/udc)
+UDC=$(ls /sys/class/udc | head -n1)
+echo "" > "$G/UDC"
+echo "$UDC" > "$G/UDC"
+ls -l /dev/hidg*
+```
 
-     "make localmodconfig" Create a config based on current config and
-                           loaded modules (lsmod). Disables any module
-                           option that is not needed for the loaded modules.
+> ⚠️ **Важно:** если `mkdir "$G/functions/hid.usb0"` возвращает ошибку `No such file or directory` / `Invalid argument`, значит в ядре отключён `CONFIG_USB_CONFIGFS_F_HID` — тогда потребуется пересборка ядра с включённой опцией (и, при необходимости, патчами `f_hid` из [`ravindu644/USB-Arsenal/kernel-patches`](https://github.com/ravindu644/USB-Arsenal/tree/main/kernel-patches)).
 
-                           To create a localmodconfig for another machine,
-                           store the lsmod of that machine into a file
-                           and pass it in as a LSMOD parameter.
+---
 
-                   target$ lsmod > /tmp/mylsmod
-                   target$ scp /tmp/mylsmod host:/tmp
+## 🛠️ Установка и сборка (когда исходники будут загружены)
 
-                   host$ make LSMOD=/tmp/mylsmod localmodconfig
+> В текущем состоянии репо исходников нет. Шаблон для будущей сборки ARM64 (Exynos 8895):
 
-                           The above also works when cross compiling.
+```bash
+git clone https://github.com/catgroupmeowoffical/kernel.git
+cd kernel
 
-     "make localyesconfig" Similar to localmodconfig, except it will convert
-                           all module options to built in (=y) options.
+# Конфигурация (заменить имя defconfig на реальный из arch/arm64/configs/)
+export ARCH=arm64
+export SUBARCH=arm64
+export CROSS_COMPILE=aarch64-linux-gnu-
+make O=out mrproper
+make O=out <exynos8895_defconfig>
 
-   You can find more information on using the Linux kernel config tools
-   in Documentation/kbuild/kconfig.txt.
+# При необходимости включить HID-гаджет перед сборкой:
+#   CONFIG_USB_CONFIGFS=y
+#   CONFIG_USB_CONFIGFS_F_HID=y
+make O=out menuconfig
 
- - NOTES on "make config":
+# Сборка
+make O=out -j$(nproc)
+```
 
-    - Having unnecessary drivers will make the kernel bigger, and can
-      under some circumstances lead to problems: probing for a
-      nonexistent controller card may confuse your other controllers
+Перед прошивкой всегда делайте **резервную копию `boot.img`** через TWRP/OrangeFox.
 
-    - Compiling the kernel with "Processor type" set higher than 386
-      will result in a kernel that does NOT work on a 386.  The
-      kernel will detect this on bootup, and give up.
+---
 
-    - A kernel with math-emulation compiled in will still use the
-      coprocessor if one is present: the math emulation will just
-      never get used in that case.  The kernel will be slightly larger,
-      but will work on different machines regardless of whether they
-      have a math coprocessor or not.
+## 📄 License
 
-    - The "kernel hacking" configuration details usually result in a
-      bigger or slower kernel (or both), and can even make the kernel
-      less stable by configuring some routines to actively try to
-      break bad code to find kernel problems (kmalloc()).  Thus you
-      should probably answer 'n' to the questions for "development",
-      "experimental", or "debugging" features.
+Репозиторий распространяется под лицензией **GNU General Public License v2.0 (GPLv2)** — см. файл [`LICENSE`](./LICENSE).  
+Как указано в преамбуле Линуса Торвальдса, для ядра Linux действительна исключительно версия **GPL v2** (не v3).
 
-COMPILING the kernel:
+---
 
- - Make sure you have at least gcc 3.2 available.
-   For more information, refer to Documentation/Changes.
+## 👤 Автор
 
-   Please note that you can still run a.out user programs with this kernel.
-
- - Do a "make" to create a compressed kernel image. It is also
-   possible to do "make install" if you have lilo installed to suit the
-   kernel makefiles, but you may want to check your particular lilo setup first.
-
-   To do the actual install, you have to be root, but none of the normal
-   build should require that. Don't take the name of root in vain.
-
- - If you configured any of the parts of the kernel as `modules', you
-   will also have to do "make modules_install".
-
- - Verbose kernel compile/build output:
-
-   Normally, the kernel build system runs in a fairly quiet mode (but not
-   totally silent).  However, sometimes you or other kernel developers need
-   to see compile, link, or other commands exactly as they are executed.
-   For this, use "verbose" build mode.  This is done by inserting
-   "V=1" in the "make" command.  E.g.:
-
-     make V=1 all
-
-   To have the build system also tell the reason for the rebuild of each
-   target, use "V=2".  The default is "V=0".
-
- - Keep a backup kernel handy in case something goes wrong.  This is 
-   especially true for the development releases, since each new release
-   contains new code which has not been debugged.  Make sure you keep a
-   backup of the modules corresponding to that kernel, as well.  If you
-   are installing a new kernel with the same version number as your
-   working kernel, make a backup of your modules directory before you
-   do a "make modules_install".
-
-   Alternatively, before compiling, use the kernel config option
-   "LOCALVERSION" to append a unique suffix to the regular kernel version.
-   LOCALVERSION can be set in the "General Setup" menu.
-
- - In order to boot your new kernel, you'll need to copy the kernel
-   image (e.g. .../linux/arch/i386/boot/bzImage after compilation)
-   to the place where your regular bootable kernel is found. 
-
- - Booting a kernel directly from a floppy without the assistance of a
-   bootloader such as LILO, is no longer supported.
-
-   If you boot Linux from the hard drive, chances are you use LILO, which
-   uses the kernel image as specified in the file /etc/lilo.conf.  The
-   kernel image file is usually /vmlinuz, /boot/vmlinuz, /bzImage or
-   /boot/bzImage.  To use the new kernel, save a copy of the old image
-   and copy the new image over the old one.  Then, you MUST RERUN LILO
-   to update the loading map!! If you don't, you won't be able to boot
-   the new kernel image.
-
-   Reinstalling LILO is usually a matter of running /sbin/lilo. 
-   You may wish to edit /etc/lilo.conf to specify an entry for your
-   old kernel image (say, /vmlinux.old) in case the new one does not
-   work.  See the LILO docs for more information. 
-
-   After reinstalling LILO, you should be all set.  Shutdown the system,
-   reboot, and enjoy!
-
-   If you ever need to change the default root device, video mode,
-   ramdisk size, etc.  in the kernel image, use the 'rdev' program (or
-   alternatively the LILO boot options when appropriate).  No need to
-   recompile the kernel to change these parameters. 
-
- - Reboot with the new kernel and enjoy. 
-
-IF SOMETHING GOES WRONG:
-
- - If you have problems that seem to be due to kernel bugs, please check
-   the file MAINTAINERS to see if there is a particular person associated
-   with the part of the kernel that you are having trouble with. If there
-   isn't anyone listed there, then the second best thing is to mail
-   them to me (torvalds@linux-foundation.org), and possibly to any other
-   relevant mailing-list or to the newsgroup.
-
- - In all bug-reports, *please* tell what kernel you are talking about,
-   how to duplicate the problem, and what your setup is (use your common
-   sense).  If the problem is new, tell me so, and if the problem is
-   old, please try to tell me when you first noticed it.
-
- - If the bug results in a message like
-
-     unable to handle kernel paging request at address C0000010
-     Oops: 0002
-     EIP:   0010:XXXXXXXX
-     eax: xxxxxxxx   ebx: xxxxxxxx   ecx: xxxxxxxx   edx: xxxxxxxx
-     esi: xxxxxxxx   edi: xxxxxxxx   ebp: xxxxxxxx
-     ds: xxxx  es: xxxx  fs: xxxx  gs: xxxx
-     Pid: xx, process nr: xx
-     xx xx xx xx xx xx xx xx xx xx
-
-   or similar kernel debugging information on your screen or in your
-   system log, please duplicate it *exactly*.  The dump may look
-   incomprehensible to you, but it does contain information that may
-   help debugging the problem.  The text above the dump is also
-   important: it tells something about why the kernel dumped code (in
-   the above example, it's due to a bad kernel pointer). More information
-   on making sense of the dump is in Documentation/oops-tracing.txt
-
- - If you compiled the kernel with CONFIG_KALLSYMS you can send the dump
-   as is, otherwise you will have to use the "ksymoops" program to make
-   sense of the dump (but compiling with CONFIG_KALLSYMS is usually preferred).
-   This utility can be downloaded from
-   ftp://ftp.<country>.kernel.org/pub/linux/utils/kernel/ksymoops/ .
-   Alternatively, you can do the dump lookup by hand:
-
- - In debugging dumps like the above, it helps enormously if you can
-   look up what the EIP value means.  The hex value as such doesn't help
-   me or anybody else very much: it will depend on your particular
-   kernel setup.  What you should do is take the hex value from the EIP
-   line (ignore the "0010:"), and look it up in the kernel namelist to
-   see which kernel function contains the offending address.
-
-   To find out the kernel function name, you'll need to find the system
-   binary associated with the kernel that exhibited the symptom.  This is
-   the file 'linux/vmlinux'.  To extract the namelist and match it against
-   the EIP from the kernel crash, do:
-
-     nm vmlinux | sort | less
-
-   This will give you a list of kernel addresses sorted in ascending
-   order, from which it is simple to find the function that contains the
-   offending address.  Note that the address given by the kernel
-   debugging messages will not necessarily match exactly with the
-   function addresses (in fact, that is very unlikely), so you can't
-   just 'grep' the list: the list will, however, give you the starting
-   point of each kernel function, so by looking for the function that
-   has a starting address lower than the one you are searching for but
-   is followed by a function with a higher address you will find the one
-   you want.  In fact, it may be a good idea to include a bit of
-   "context" in your problem report, giving a few lines around the
-   interesting one. 
-
-   If you for some reason cannot do the above (you have a pre-compiled
-   kernel image or similar), telling me as much about your setup as
-   possible will help.  Please read the REPORTING-BUGS document for details.
-
- - Alternatively, you can use gdb on a running kernel. (read-only; i.e. you
-   cannot change values or set break points.) To do this, first compile the
-   kernel with -g; edit arch/i386/Makefile appropriately, then do a "make
-   clean". You'll also need to enable CONFIG_PROC_FS (via "make config").
-
-   After you've rebooted with the new kernel, do "gdb vmlinux /proc/kcore".
-   You can now use all the usual gdb commands. The command to look up the
-   point where your system crashed is "l *0xXXXXXXXX". (Replace the XXXes
-   with the EIP value.)
-
-   gdb'ing a non-running kernel currently fails because gdb (wrongly)
-   disregards the starting offset for which the kernel is compiled.
+- **Maintainer:** [`catgroupmeowoffical`](https://github.com/catgroupmeowoffical) (`jaroslav@catgroupmeow.xyz`)
+- **Целевое устройство:** Samsung Galaxy S8 (Exynos 8895 / Mali-G71)
+- **Репозиторий:** [`catgroupmeowoffical/kernel`](https://github.com/catgroupmeowoffical/kernel)
