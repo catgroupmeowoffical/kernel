@@ -661,6 +661,26 @@ asmlinkage void bad_mode(struct pt_regs *regs, int reason, unsigned int esr)
 }
 
 /*
+ * CGM: Aged Exynos 8895 occasionally raises imprecise SError interrupts
+ * with an empty syndrome (e.g. ESR=0xbf000000 from cache/SRAM soft errors).
+ * Panicking on each of them reboots the phone at random moments. Log and
+ * continue; SError with a real syndrome still goes through bad_mode().
+ */
+asmlinkage void cgm_serror_entry(struct pt_regs *regs, int reason,
+				 unsigned int esr)
+{
+	/* EC bits [31:26]: 0x1F == SError; syndrome bits [25:0] must be empty */
+	if ((esr >> 26) == 0x1F && (esr & 0x03ffffff) == 0) {
+		pr_crit_ratelimited(
+			"CGM: tolerated imprecise SError (esr=0x%08x), continuing at pc=0x%016lx\n",
+			esr, regs->pc);
+		return;
+	}
+
+	bad_mode(regs, reason, esr);
+}
+
+/*
  * bad_el0_sync handles unexpected, but potentially recoverable synchronous
  * exceptions taken from EL0. Unlike bad_mode, this returns.
  */
