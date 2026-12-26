@@ -38,23 +38,16 @@ If you prefer using a standalone `aarch64` GCC 8.x toolchain (e.g., Linaro GCC 8
 
 ---
 
-## 2. Download Kernel Sources & Config
+## 2. Clone Repository & Kernel Sources
 
-Download the source tarball from the [**`v3.7.12` GitHub Release**](https://github.com/catgroupmeowoffical/kernel/releases/tag/v3.7.12) and clone this repository for the exact config, patches, and docs:
+The full Linux `4.4.302` kernel source tree (with CGM patches, BakaSU, WireGuard, Android firmware paths, and Mali-G71 driver) lives directly under `kernel/` in this repository:
 
 ```bash
-git clone https://github.com/catgroupmeowoffical/kernel.git cgm-kernel-meta
-cd cgm-kernel-meta
-
-# Download and extract the full source tree tarball from Releases (replace with gh or browser if private)
-gh release download v3.7.12 -R catgroupmeowoffical/kernel \
-  -p 'linux-4.4.302-catgroupmeow-v3.7.12-src.tar.xz'
-
-tar -xJf linux-4.4.302-catgroupmeow-v3.7.12-src.tar.xz
-cd linux-4.4.302-catgroupmeow-v3.7.12
+git clone --depth 1 https://github.com/catgroupmeowoffical/kernel.git
+cd kernel/kernel
 ```
 
-> **Note on source snapshot:** The source tree includes our BakaSU integration (`drivers/kernelsu/`), WireGuard (`net/wireguard/`), Android firmware search paths (`drivers/base/firmware_class.c`), Mali-G71 driver (`drivers/gpu/arm/b_r16p0`), and all CGM patches (also saved separately under `kernel/patches/`).
+> **Note:** Standalone unified diffs of our CGM fixes are also kept under `kernel/patches/`.
 
 ---
 
@@ -66,7 +59,7 @@ The active running kernel configuration extracted from `/proc/config.gz` (lines 
 
 ```bash
 mkdir -p out
-cp ../kernel/config-4.4.302-catgroupmeow-v3.7.12 out/.config
+cp config-4.4.302-catgroupmeow-v3.7.12 out/.config
 ```
 
 Alternatively, to start from the base Exynos 8895 defconfig included in the source tree:
@@ -135,12 +128,12 @@ Expected size is ~33–34 MB uncompressed (`34,235,640` bytes for the `#15 SMP P
 
 ---
 
-## 6. Installing the Included HID KernelSU Module (`s8hid v4.4`)
+## 6. Installing the Companion HID KernelSU Module (`s8hid v4.4`)
 
-After booting the kernel, install our companion USB HID Keyboard+Mouse module from [`hid-module-v1.0`](https://github.com/catgroupmeowoffical/kernel/releases/tag/hid-module-v1.0) (source in [`module/`](../module/)):
+The companion USB HID Keyboard+Mouse module lives in its own repository: [`catgroupmeowoffical/s8hid`](https://github.com/catgroupmeowoffical/s8hid). After booting the kernel, download and install it from [`s8hid-v4.4`](https://github.com/catgroupmeowoffical/s8hid/releases/tag/s8hid-v4.4):
 
 ```bash
-su -c "ksud module install /sdcard/Download/hid-module-v1.0.zip"
+su -c "ksud module install /sdcard/Download/s8hid-v4.4.zip"
 ```
 
 Or install it through the KernelSU Manager app and reboot.
