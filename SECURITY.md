@@ -51,7 +51,7 @@ We follow a coordinated vulnerability disclosure process:
 
 ## Security Policy & Warranty Disclaimer
 
-This kernel project is licensed under the **GNU General Public License v2.0 (GPLv2)** — see [`LICENSE`](./LICENSE).
+This kernel project is licensed under the **GNU General Public License v2.0 (GPLv2)** — see [`COPYING`](./COPYING).
 
 Consistent with the GNU GPLv2 (Sections 11 and 12), this software is distributed in the hope that it will be useful, **WITHOUT ANY WARRANTY**; without even the implied warranty of **MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE**. Users flash custom kernels onto their devices at their own risk.
 

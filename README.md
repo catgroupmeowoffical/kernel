@@ -30,13 +30,14 @@
 | Path | Description |
 | --- | --- |
 | `README.md` | Project overview, config highlights, downloads, and compatibility matrix |
-| `LICENSE` | GNU General Public License v2 (GPLv2) |
+| `COPYING` | GNU General Public License v2 (GPLv2) |
 | `SECURITY.md` | Vulnerability disclosure policy and supported versions |
 | `CONTRIBUTING.md` | Pull request contribution guidelines |
 | `.gitignore` | Excludes kernel build artifacts (`*.o`, `*.ko`, `Image`, `zImage`, `out/`, etc.) |
 | `kernel/` (top-level source dirs) | **Full Linux 4.4.302 kernel source tree at the repo root (standard layout)** with CGM fixes, BakaSU (`drivers/kernelsu/`), WireGuard (`net/wireguard/`), Android firmware paths, and Mali-G71 (`drivers/gpu/arm/b_r16p0`) |
 | `Makefile`, `arch/`, `drivers/`, `net/`, … | Top-level kernel build entry point and source directories |
 | `config-4.4.302-catgroupmeow-v3.7.12` | Exact active kernel `.config` extracted from `/proc/config.gz` (lines `5541–11248`, verified byte-for-byte identical to the build server's `out/.config`) |
+| `config-4.4.302-catgroupmeow-v3.7.13` | Kernel config for the v3.7.13 release (derived from the verified v3.7.12 config, `CONFIG_LOCALVERSION` bumped) |
 | `patches/` | Standalone unified diffs of our CGM kernel fixes (`f_hid`, `configfs`, `jump_label_init`, ramoops panic fixes, `fimc-is2` camera oops fix, BakaSU manual hooks) |
 | `docs/BUILD.md` | Complete build, packaging, and patch reference guide |
 | `docs/FLASHING.md` | Step-by-step TWRP flashing, backup, and rollback guide |
@@ -179,6 +180,6 @@ uname -a
 
 ## License
 
-This project is licensed under the **GNU General Public License v2.0 (GPLv2)** — see [`LICENSE`](LICENSE) for the full text.
+This project is licensed under the **GNU General Public License v2.0 (GPLv2)** — see [`COPYING`](COPYING) for the full text.
 
 > **Device firmware note:** the tree contains device firmware binaries under `fw/` (touch, Wi-Fi, DVFS). These are part of the original Samsung Exynos 8895 source release, are **not** covered by the kernel's GPLv2, and remain the property of their respective owners.
