@@ -32,11 +32,13 @@
 | `README.md` | Project overview, config highlights, downloads, and compatibility matrix |
 | `LICENSE` | GNU General Public License v2 (GPLv2) |
 | `SECURITY.md` | Vulnerability disclosure policy and supported versions |
+| `CONTRIBUTING.md` | Pull request contribution guidelines |
 | `.gitignore` | Excludes kernel build artifacts (`*.o`, `*.ko`, `Image`, `zImage`, `out/`, etc.) |
 | `kernel/` | **Full Linux 4.4.302 kernel source tree** with CGM fixes, BakaSU (`drivers/kernelsu/`), WireGuard (`net/wireguard/`), Android firmware paths, and Mali-G71 (`drivers/gpu/arm/b_r16p0`) |
 | `kernel/config-4.4.302-catgroupmeow-v3.7.12` | Exact active kernel `.config` extracted from `/proc/config.gz` (lines `5541–11248`, verified byte-for-byte identical to the build server's `out/.config`) |
 | `kernel/patches/` | Standalone unified diffs of our CGM kernel fixes (`f_hid`, `configfs`, `jump_label_init`, ramoops panic fixes, `fimc-is2` camera oops fix, BakaSU manual hooks) |
-| `docs/BUILD.md` | Complete build, packaging, flashing, and patch reference guide |
+| `docs/BUILD.md` | Complete build, packaging, and patch reference guide |
+| `docs/FLASHING.md` | Step-by-step TWRP flashing, backup, and rollback guide |
 | `docs/SECURITY-CONFIG.md` | Live security configuration audit (`CONFIG_*` and `sysctl`) |
 | `docs/VERSIONING.md` | Explanation of `4.4.302-catgroupmeow-v3.7.12` naming |
 
@@ -101,7 +103,7 @@ Our **own** HID KernelSU module has been moved to its own dedicated repository:
 
 ## Build (Quick Start)
 
-Full step-by-step instructions (dependencies, packaging, flashing, and patch list) are in [`docs/BUILD.md`](docs/BUILD.md).
+Full step-by-step instructions (dependencies, GCC 8.4 toolchain details, packaging, and patch list) are in [`docs/BUILD.md`](docs/BUILD.md) (avoid GCC 12+ without extra `KCFLAGS` overrides).
 
 ```bash
 git clone --depth 1 https://github.com/catgroupmeowoffical/kernel.git
@@ -115,13 +117,18 @@ make O=out ARCH=arm64 olddefconfig && make O=out ARCH=arm64 -j$(nproc)
 
 ---
 
-## Supported Android Versions
+## Supported Devices & Android
+
+| Device | Model / Codename | SoC / GPU | Status |
+| --- | --- | --- | --- |
+| **Samsung Galaxy S8** | `SM-G950F` (`dreamlte`) | Exynos 8895 (`arm64`) / Mali-G71 MP20 (`b_r16p0`) | **Supported (Primary Target)** |
+| **Samsung Galaxy S8+ / Qualcomm S8** | `dream2lte` / `SM-G950U/W/0` | Exynos 8895 / Snapdragon 835 | Not targeted |
 
 | Android Version | Status | Notes |
 | --- | --- | --- |
 | **Android 7 / 8 / 9** | Yes | Native Exynos 8895 / Samsung Pie (`p`) era kernel base |
-| **Android 10 – 13 (GSI / Custom)** | Ports | Community GSI / LineageOS ports (binder/hwbinder/vndbinder enabled) |
-| **Android 14 (Custom)** | **Our Build** | Active target (`4.4.302-catgroupmeow-v3.7.12`, SDK 34, Mali-G71 r16p0) |
+| **Android 10 – 13 (GSI / Custom)** | Ports | Community GSI / LineageOS ports (`binder` / `hwbinder` / `vndbinder` enabled) |
+| **Android 14 (Custom)** | **Active target** | Reference build (`4.4.302-catgroupmeow-v3.7.12`, SDK 34, Mali-G71 r16p0) |
 
 ---
 
@@ -157,7 +164,7 @@ uname -a
 - **Jason A. Donenfeld** — [WireGuard](https://www.wireguard.com/) (`net/wireguard`)
 - **weishu & KernelSU / BakaSU contributors** — root solution (`drivers/kernelsu`)
 - **osm0sis (Chris Renshaw)** — [AnyKernel3](https://github.com/osm0sis/AnyKernel3) installer scripts; its `LICENSE` and `README-AK3.md` are retained inside the installer zip
-- **topjohnwu** — `magiskboot` boot-image utility bundled with AnyKernel3 (Apache-2.0; AK3's flashing engine, **not** the Magisk root)
+- **topjohnwu** — `magiskboot` boot-image utility bundled with AnyKernel3 (GPLv3+ per AnyKernel3 `LICENSE`; AK3's `boot.img` unpack/repack engine, **not** Magisk root; other AK3 tools retain their upstream licenses: `busybox` GPLv2, `lptools_static`/`fec`/`snapshotupdater_static` Apache-2.0, `httools_static` MIT)
 - **mur44ev / postmarketOS** — Samsung S8 (hero/dream) GPU & device patches
 
 ---
