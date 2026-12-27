@@ -38,3 +38,17 @@ arch/*/boot/dts/*/*.dtbo
 
 # Installer zips & archives (from legacy kernel/.gitignore)
 *.zip
+
+# Editor / patch leftovers
+*.orig
+*.rej
+*.bak*
+*~
+*.swp
+.*.swp
+
+# Kbuild internals
+.tmp_versions/
+.version
+modules.builtin
+modules.builtin.modinfo
