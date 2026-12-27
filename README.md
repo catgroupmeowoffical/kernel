@@ -15,7 +15,7 @@
 
 ## Overview
 
-`catgroupmeowoffical/kernel` contains the **full, buildable Linux 4.4.302 kernel source tree** with all CatGroupMeow fixes applied for **CatGroupMeow Kernel `4.4.302-catgroupmeow-v3.7.12`** (referred to as **`v3.7.12`** for short), along with the exact active `.config`, standalone unified patch diffs, and documentation.
+`catgroupmeowofficial/kernel` contains the **full, buildable Linux 4.4.302 kernel source tree** with all CatGroupMeow fixes applied for **CatGroupMeow Kernel `4.4.302-catgroupmeow-v3.7.12`** (referred to as **`v3.7.12`** for short), along with the exact active `.config`, standalone unified patch diffs, and documentation.
 
 - **Running kernel string (`uname -a`):** `Linux kali 4.4.302-catgroupmeow-v3.7.12 #15 SMP PREEMPT Thu Dec 24 17:05:04 UTC 2026 aarch64 GNU/Linux`
 - **Compiler:** `gcc version 8.4.0 (Ubuntu/Linaro 8.4.0-3ubuntu1)` (built in Docker container `root@13b8243f5762`)
@@ -34,9 +34,10 @@
 | `SECURITY.md` | Vulnerability disclosure policy and supported versions |
 | `CONTRIBUTING.md` | Pull request contribution guidelines |
 | `.gitignore` | Excludes kernel build artifacts (`*.o`, `*.ko`, `Image`, `zImage`, `out/`, etc.) |
-| `kernel/` | **Full Linux 4.4.302 kernel source tree** with CGM fixes, BakaSU (`drivers/kernelsu/`), WireGuard (`net/wireguard/`), Android firmware paths, and Mali-G71 (`drivers/gpu/arm/b_r16p0`) |
-| `kernel/config-4.4.302-catgroupmeow-v3.7.12` | Exact active kernel `.config` extracted from `/proc/config.gz` (lines `5541–11248`, verified byte-for-byte identical to the build server's `out/.config`) |
-| `kernel/patches/` | Standalone unified diffs of our CGM kernel fixes (`f_hid`, `configfs`, `jump_label_init`, ramoops panic fixes, `fimc-is2` camera oops fix, BakaSU manual hooks) |
+| `kernel/` (top-level source dirs) | **Full Linux 4.4.302 kernel source tree at the repo root (standard layout)** with CGM fixes, BakaSU (`drivers/kernelsu/`), WireGuard (`net/wireguard/`), Android firmware paths, and Mali-G71 (`drivers/gpu/arm/b_r16p0`) |
+| `Makefile`, `arch/`, `drivers/`, `net/`, … | Top-level kernel build entry point and source directories |
+| `config-4.4.302-catgroupmeow-v3.7.12` | Exact active kernel `.config` extracted from `/proc/config.gz` (lines `5541–11248`, verified byte-for-byte identical to the build server's `out/.config`) |
+| `patches/` | Standalone unified diffs of our CGM kernel fixes (`f_hid`, `configfs`, `jump_label_init`, ramoops panic fixes, `fimc-is2` camera oops fix, BakaSU manual hooks) |
 | `docs/BUILD.md` | Complete build, packaging, and patch reference guide |
 | `docs/FLASHING.md` | Step-by-step TWRP flashing, backup, and rollback guide |
 | `docs/SECURITY-CONFIG.md` | Live security configuration audit (`CONFIG_*` and `sysctl`) |
@@ -46,16 +47,23 @@
 
 ## What's Included
 
-Real fixes and integrations inside `kernel/` verified against the build tree (`build-v373/src`) and release build log (`#15 SMP PREEMPT`):
+**Repository layout:** kernel sources live **directly at the repo root** (standard kernel-repository layout — top-level `Makefile`, `arch/`, `drivers/`, `fs/`, `net/`, etc.); there is no nested `kernel/` subdirectory anymore. Build from the repo root:
 
-- **BakaSU / KernelSU (Manual Hooks):** Integrated under `kernel/drivers/kernelsu/` (version `v1.0.0-8d233f71`, code `35341`) with multi-manager support (`KernelSU Official`, `KOWSU`, `BakaSU`) and manual syscall hooks in `kernel/fs/exec.c` and `kernel/fs/stat.c` (`CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`).
-- **Hardened USB HID Gadget (`CGM-v38`, `v41`, `v48`, `v49`, `v49b`, `v50`):** Churn-safe unbind/rebind lifecycle in `kernel/drivers/usb/gadget/function/f_hid.c` (eliminates UAF/double-free panics), upstream 5.10 `req->status` & leak fixes, descriptor NUL-padding trim, and proper host `SET_PROTOCOL`/`GET_PROTOCOL` (boot/report) handling.
+```bash
+make O=out ARCH=arm64 cgm8895-v34_defconfig
+make O=out ARCH=arm64 -j$(nproc)
+```
+
+Real fixes and integrations inside the source tree verified against the build tree (`build-v373/src`) and release build log (`#15 SMP PREEMPT`):
+
+- **BakaSU / KernelSU (Manual Hooks):** Integrated under `drivers/kernelsu/` (version `v1.0.0-8d233f71`, code `35341`) with multi-manager support (`KernelSU Official`, `KOWSU`, `BakaSU`) and manual syscall hooks in `fs/exec.c` and `fs/stat.c` (`CONFIG_KSU=y`, `CONFIG_KSU_MANUAL_HOOK=y`).
+- **Hardened USB HID Gadget (`CGM-v38`, `v41`, `v48`, `v49`, `v49b`, `v50`):** Churn-safe unbind/rebind lifecycle in `drivers/usb/gadget/function/f_hid.c` (eliminates UAF/double-free panics), upstream 5.10 `req->status` & leak fixes, descriptor NUL-padding trim, and proper host `SET_PROTOCOL`/`GET_PROTOCOL` (boot/report) handling.
 - **USB ConfigFS HID Persistence (`CGM-v43`, `v44`):** Keeps HID functions bound first and prevents Android framework USB-set updates from stranding `hid.0`/`hid.1` without endpoints *(note: `configfs.c` includes the `18:06 UTC` edit made immediately after build `#16`)*.
-- **Restored `jump_label_init()` (`CGM-v42`):** Restores missing early init call in `kernel/init/main.c` to prevent `STATIC_KEY_CHECK_USE()` warnings on every `static_key` user.
+- **Restored `jump_label_init()` (`CGM-v42`):** Restores missing early init call in `init/main.c` to prevent `STATIC_KEY_CHECK_USE()` warnings on every `static_key` user.
 - **Ramoops Panic Trace Preservation (`CGM-v45`, `v46`):** Suppresses verbose `sec_debug_dump_cpu_stat()` and idle per-CPU stop stack dumps during panics so the real Oops/Call trace fits inside the 27 KB ramoops buffer.
 - **Exynos Camera `VIDIOC_QUERYCAP` Crash Fix (`CGM-v47`):** Fixes invalid `video_drvdata()` pointer cast across `fimc-is-video-{vra,isp,dis,scc,scp}.c` that triggered kernel panics on camera enumeration (e.g., Firefox startup).
-- **Android Firmware Paths:** `kernel/drivers/base/firmware_class.c` searches `/vendor/firmware`, `/odm/firmware`, and standard Android partitions.
-- **Built-in WireGuard:** `kernel/net/wireguard/` compiled directly into the kernel (`CONFIG_WIREGUARD=y`).
+- **Android Firmware Paths:** `drivers/base/firmware_class.c` searches `/vendor/firmware`, `/odm/firmware`, and standard Android partitions.
+- **Built-in WireGuard:** `net/wireguard/` compiled directly into the kernel (`CONFIG_WIREGUARD=y`).
 - **NetHunter Hardware Drivers:** Built-in USB Wi-Fi monitor/injection adapters (`RTL8187`, `ATH9K_HTC`, `RT2800USB`, `MT7601U`, `R8188EU`), USB serial adapters (`FTDI_SIO`, `CH341`, `CP210X`, `PL2303`), and SocketCAN (`CAN_RAW`, `CAN_SLCAN`, `CAN_VCAN`, USB CAN dongles).
 - **Mali-G71 Midgard Driver:** Exynos 8895 `b_r16p0` driver (`CONFIG_MALI_MIDGARD=y`, `CONFIG_MALI_TMIX_R16P0=y`) for hardware GPU support.
 
@@ -63,7 +71,7 @@ Real fixes and integrations inside `kernel/` verified against the build tree (`b
 
 ## Kernel Config Highlights
 
-Extracted from the **active** `4.4.302` block of `/proc/config.gz` (lines `5541–11248`, saved at [`kernel/config-4.4.302-catgroupmeow-v3.7.12`](kernel/config-4.4.302-catgroupmeow-v3.7.12)):
+Extracted from the **active** `4.4.302` block of `/proc/config.gz` (lines `5541–11248`, saved at [`config-4.4.302-catgroupmeow-v3.7.12`](config-4.4.302-catgroupmeow-v3.7.12)):
 
 | Category | Config Flag | Value | Notes |
 | --- | --- | --- | --- |
@@ -94,8 +102,8 @@ For the security hardening audit (`CC_STACKPROTECTOR_STRONG`, `UNMAP_KERNEL_AT_E
 
 Our **own** HID KernelSU module has been moved to its own dedicated repository:
 
-- **Repository:** [**`catgroupmeowoffical/s8hid`**](https://github.com/catgroupmeowoffical/s8hid)
-- **Latest Release:** [**`s8hid-v4.4`**](https://github.com/catgroupmeowoffical/s8hid/releases/tag/s8hid-v4.4) (`s8hid-v4.4.zip`)
+- **Repository:** [**`catgroupmeowofficial/s8hid`**](https://github.com/catgroupmeowofficial/s8hid)
+- **Latest Release:** [**`s8hid-v4.4`**](https://github.com/catgroupmeowofficial/s8hid/releases/tag/s8hid-v4.4) (`s8hid-v4.4.zip`)
 - **Features:** USB HID keyboard (`/dev/hidg0`) + mouse (`/dev/hidg1`), 10s auto-recovery watchdog with PID rotation, NetHunter chroot bridge, CLI helpers, and WebUI panel
 - **Install:** `ksud module install /sdcard/Download/s8hid-v4.4.zip`
 
@@ -106,8 +114,8 @@ Our **own** HID KernelSU module has been moved to its own dedicated repository:
 Full step-by-step instructions (dependencies, GCC 8.4 toolchain details, packaging, and patch list) are in [`docs/BUILD.md`](docs/BUILD.md) (avoid GCC 12+ without extra `KCFLAGS` overrides).
 
 ```bash
-git clone --depth 1 https://github.com/catgroupmeowoffical/kernel.git
-cd kernel/kernel
+git clone --depth 1 https://github.com/catgroupmeowofficial/kernel.git
+cd kernel
 mkdir -p out && cp config-4.4.302-catgroupmeow-v3.7.12 out/.config
 
 export ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu-
@@ -134,7 +142,7 @@ make O=out ARCH=arm64 olddefconfig && make O=out ARCH=arm64 -j$(nproc)
 
 ## Flashing (TWRP)
 
-Flash **`installer-twrp-anykernel3.zip`** from the [v3.7.12 release](https://github.com/catgroupmeowoffical/kernel/releases/tag/v3.7.12) via TWRP. AnyKernel3 writes the kernel `Image` into the `boot` partition (`do.modules=0`, no modules, DTB left untouched).
+Flash **`installer-twrp-anykernel3.zip`** from the [v3.7.12 release](https://github.com/catgroupmeowofficial/kernel/releases/tag/v3.7.12) via TWRP. AnyKernel3 writes the kernel `Image` into the `boot` partition (`do.modules=0`, no modules, DTB left untouched).
 
 > **Always take a TWRP `Boot` backup before flashing** — that backup is the one-step rollback.
 
@@ -151,9 +159,9 @@ uname -a
 
 | Repository / Release | Asset | Description |
 | --- | --- | --- |
-| [**`kernel` / `v3.7.12`**](https://github.com/catgroupmeowoffical/kernel/releases/tag/v3.7.12) | `installer-twrp-anykernel3.zip` | AnyKernel3 TWRP installer (kernel `Image`, `#15` build — identical to the running kernel) |
-| [**`kernel` / `v3.7.12`**](https://github.com/catgroupmeowoffical/kernel/releases/tag/v3.7.12) | `config-4.4.302-catgroupmeow-v3.7.12` | Exact active kernel `.config` extracted from `/proc/config.gz` |
-| [**`s8hid` / `s8hid-v4.4`**](https://github.com/catgroupmeowoffical/s8hid/releases/tag/s8hid-v4.4) | `s8hid-v4.4.zip` | Our own `s8hid v4.4` KernelSU HID Keyboard+Mouse module |
+| [**`kernel` / `v3.7.12`**](https://github.com/catgroupmeowofficial/kernel/releases/tag/v3.7.12) | `installer-twrp-anykernel3.zip` | AnyKernel3 TWRP installer (kernel `Image`, `#15` build — identical to the running kernel) |
+| [**`kernel` / `v3.7.12`**](https://github.com/catgroupmeowofficial/kernel/releases/tag/v3.7.12) | `config-4.4.302-catgroupmeow-v3.7.12` | Exact active kernel `.config` extracted from `/proc/config.gz` |
+| [**`s8hid` / `s8hid-v4.4`**](https://github.com/catgroupmeowofficial/s8hid/releases/tag/s8hid-v4.4) | `s8hid-v4.4.zip` | Our own `s8hid v4.4` KernelSU HID Keyboard+Mouse module |
 
 ---
 
@@ -173,4 +181,4 @@ uname -a
 
 This project is licensed under the **GNU General Public License v2.0 (GPLv2)** — see [`LICENSE`](LICENSE) for the full text.
 
-> **Device firmware note:** the tree contains device firmware binaries under `kernel/fw/` (touch, Wi-Fi, DVFS). These are part of the original Samsung Exynos 8895 source release, are **not** covered by the kernel's GPLv2, and remain the property of their respective owners.
+> **Device firmware note:** the tree contains device firmware binaries under `fw/` (touch, Wi-Fi, DVFS). These are part of the original Samsung Exynos 8895 source release, are **not** covered by the kernel's GPLv2, and remain the property of their respective owners.

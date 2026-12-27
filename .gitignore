@@ -31,7 +31,10 @@ arch/*/boot/dts/*/*.dtbo
 # Temporary files & logs
 *.log
 *.tmp
-*.bak
+*.bak*
 *.orig
 *.rej
 *~
+
+# Installer zips & archives (from legacy kernel/.gitignore)
+*.zip

@@ -40,20 +40,20 @@ If you prefer using a standalone `aarch64` GCC 8.x toolchain (e.g., Linaro GCC 8
 
 ## 2. Clone Repository & Kernel Sources
 
-The full Linux `4.4.302` kernel source tree (with CGM patches, BakaSU, WireGuard, Android firmware paths, and Mali-G71 driver) lives directly under `kernel/` in this repository:
+The full Linux `4.4.302` kernel source tree (with CGM patches, BakaSU, WireGuard, Android firmware paths, and Mali-G71 driver) lives **directly at the repository root** (standard kernel-repository layout — top-level `Makefile`, `arch/`, `drivers/`, …):
 
 ```bash
-git clone --depth 1 https://github.com/catgroupmeowoffical/kernel.git
-cd kernel/kernel
+git clone --depth 1 https://github.com/catgroupmeowofficial/kernel.git
+cd kernel
 ```
 
-> **Note:** Standalone unified diffs of our CGM fixes are also kept under `kernel/patches/`.
+> **Note:** Standalone unified diffs of our CGM fixes are also kept under `patches/`.
 
 ---
 
 ## 3. Apply the Exact Kernel Config
 
-The active running kernel configuration extracted from `/proc/config.gz` (lines `5541–11248`, verified byte-for-byte identical to the build server's `out/.config`) is provided at `kernel/config-4.4.302-catgroupmeow-v3.7.12`.
+The active running kernel configuration extracted from `/proc/config.gz` (lines `5541–11248`, verified byte-for-byte identical to the build server's `out/.config`) is provided at `config-4.4.302-catgroupmeow-v3.7.12` (repo root).
 
 > **Important `/proc/config.gz` note:** On the running device, `/proc/config.gz` contains **two concatenated configs** (`11,248` lines total): lines `1–5540` are a stale `4.4.111` header fragment, while lines `5541–11248` are the real active `4.4.302-catgroupmeow-v3.7.12` config. Always use the active block provided in this repository!
 
@@ -130,7 +130,7 @@ Expected size is ~33–34 MB uncompressed (`34,235,640` bytes for the `#15 SMP P
 
 ## 6. Installing the Companion HID KernelSU Module (`s8hid v4.4`)
 
-The companion USB HID Keyboard+Mouse module lives in its own repository: [`catgroupmeowoffical/s8hid`](https://github.com/catgroupmeowoffical/s8hid). After booting the kernel, download and install it from [`s8hid-v4.4`](https://github.com/catgroupmeowoffical/s8hid/releases/tag/s8hid-v4.4):
+The companion USB HID Keyboard+Mouse module lives in its own repository: [`catgroupmeowofficial/s8hid`](https://github.com/catgroupmeowofficial/s8hid). After booting the kernel, download and install it from [`s8hid-v4.4`](https://github.com/catgroupmeowofficial/s8hid/releases/tag/s8hid-v4.4):
 
 ```bash
 su -c "ksud module install /sdcard/Download/s8hid-v4.4.zip"
@@ -142,7 +142,7 @@ Or install it through the KernelSU Manager app and reboot.
 
 ## 7. CGM Patch Series Reference
 
-Individual unified diffs extracted against the `v3.4` base tree are kept in `kernel/patches/` for review:
+Individual unified diffs extracted against the `v3.4` base tree are kept in `patches/` for review:
 
 | Patch | File(s) | Purpose |
 | --- | --- | --- |

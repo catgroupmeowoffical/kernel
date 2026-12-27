@@ -4,7 +4,7 @@ How to install **CatGroupMeow Kernel `4.4.302-catgroupmeow-v3.7.12`** on a Samsu
 
 ## What the installer contains
 
-`installer-twrp-anykernel3.zip` (from the [v3.7.12 release](https://github.com/catgroupmeowoffical/kernel/releases/tag/v3.7.12)):
+`installer-twrp-anykernel3.zip` (from the [v3.7.12 release](https://github.com/catgroupmeowofficial/kernel/releases/tag/v3.7.12)):
 
 | File | Purpose |
 | --- | --- |
