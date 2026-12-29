@@ -1172,7 +1172,18 @@ int kvm_arch_init(void *opaque)
 	int ret, cpu;
 
 	if (!is_hyp_mode_available()) {
+#ifdef CONFIG_ARM64
+		u64 cur_el = 0, pfr0 = 0;
+
+		asm volatile("mrs %0, CurrentEL" : "=r"(cur_el));
+		asm volatile("mrs %0, id_aa64pfr0_el1" : "=r"(pfr0));
+		kvm_err("HYP mode not available (CurrentEL=%llu, boot_cpu_mode=0x%x/0x%x, hw_el2=%llu): bootloader/EL3 dropped kernel to EL1; /dev/kvm disabled\n",
+			(unsigned long long)((cur_el >> 2) & 3),
+			__boot_cpu_mode[0], __boot_cpu_mode[1],
+			(unsigned long long)((pfr0 >> 8) & 0xf));
+#else
 		kvm_err("HYP mode not available\n");
+#endif
 		return -ENODEV;
 	}
 

@@ -97,7 +97,6 @@ grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL|EXTRAVERSION|NAME)' Makefile
 
 | Tag | Date | Notes |
 | :--- | :--- | :--- |
-| `v3.7.12` | `2026-12-24` | Current build (`4.4.302-catgroupmeow-v3.7.12`, `#15 SMP PREEMPT`) |
-| | | |
-| | | |
-| | | |
+| `v3.8.0` | `2026-12-29` | `Btrfs`, `NTFS` (RO), `USB_UAS`, `joydev`, `KSM`, `binfmt_misc`, KVM EL1 diagnostics |
+| `v3.7.13` | `2026-12-26` | `KVM` config + SError soft-landing (`4.4.302-catgroupmeow-v3.7.13`) |
+| `v3.7.12` | `2026-12-24` | Reference release (`4.4.302-catgroupmeow-v3.7.12`, `#15 SMP PREEMPT`) |
