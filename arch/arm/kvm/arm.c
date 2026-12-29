@@ -49,7 +49,6 @@
 __asm__(".arch_extension	virt");
 #endif
 
-static DEFINE_PER_CPU(unsigned long, kvm_arm_hyp_stack_page);
 static kvm_cpu_context_t __percpu *kvm_host_cpu_state;
 static unsigned long hyp_default_vectors;
 
@@ -957,26 +956,33 @@ long kvm_arch_vm_ioctl(struct file *filp,
 	}
 }
 
+static unsigned long hyp_stack_base;
+static int preinit_status = -EINVAL;
+static int vmm_smc_ret = -1;
+static phys_addr_t hyp_vbar_el2_val;
+int vmm_init_kvm(phys_addr_t code, phys_addr_t boot_pgd_ptr,
+		 phys_addr_t pgd_ptr, unsigned long hyp_stack_ptr,
+		 unsigned long vector_ptr);
+
+static void cpu_init_hyp_debug(void *dummy)
+{
+	kvm_arm_init_debug();
+}
+
 static void cpu_init_hyp_mode(void *dummy)
 {
 	phys_addr_t boot_pgd_ptr;
 	phys_addr_t pgd_ptr;
 	unsigned long hyp_stack_ptr;
-	unsigned long stack_page;
 	unsigned long vector_ptr;
-
-	/* Switch from the HYP stub to our own HYP init vector */
-	__hyp_set_vectors(kvm_get_idmap_vector());
 
 	boot_pgd_ptr = kvm_mmu_get_boot_httbr();
 	pgd_ptr = kvm_mmu_get_httbr();
-	stack_page = __this_cpu_read(kvm_arm_hyp_stack_page);
-	hyp_stack_ptr = stack_page + PAGE_SIZE;
+	hyp_stack_ptr = hyp_stack_base + 0x2000;
 	vector_ptr = (unsigned long)__kvm_hyp_vector;
 
-	__cpu_init_hyp_mode(boot_pgd_ptr, pgd_ptr, hyp_stack_ptr, vector_ptr);
-
-	kvm_arm_init_debug();
+	vmm_smc_ret = vmm_init_kvm(kvm_get_idmap_vector(), boot_pgd_ptr,
+				   pgd_ptr, hyp_stack_ptr, vector_ptr);
 }
 
 static int hyp_init_cpu_notify(struct notifier_block *self,
@@ -985,8 +991,8 @@ static int hyp_init_cpu_notify(struct notifier_block *self,
 	switch (action) {
 	case CPU_STARTING:
 	case CPU_STARTING_FROZEN:
-		if (__hyp_get_vectors() == hyp_default_vectors)
-			cpu_init_hyp_mode(NULL);
+		if (preinit_status == 0)
+			kvm_arm_init_debug();
 		break;
 	}
 
@@ -1026,61 +1032,70 @@ static inline void hyp_cpu_pm_init(void)
 #endif
 
 /**
- * Inits Hyp-mode on all online CPUs
+ * Pre-initializes Hyp-mode via Samsung TrustZone SMC 0xC2000400 on boot CPU
+ */
+void __init preinit_hyp_mode(void)
+{
+	int err;
+
+	err = kvm_mmu_init();
+	if (err)
+		goto out_err;
+
+	/* 8 CPUs * VMM_STACK_OFFSET (0x2000) = 64 KB (16 pages, order 4) */
+	hyp_stack_base = __get_free_pages(GFP_KERNEL, 4);
+	if (!hyp_stack_base) {
+		err = -ENOMEM;
+		goto out_free_mappings;
+	}
+
+	err = create_hyp_mappings(__kvm_hyp_code_start, __kvm_hyp_code_end);
+	if (err) {
+		kvm_err("Cannot map world-switch code\n");
+		goto out_free_stack;
+	}
+
+	err = create_hyp_mappings((void *)hyp_stack_base,
+				  (void *)(hyp_stack_base + 16 * PAGE_SIZE));
+	if (err) {
+		kvm_err("Cannot map hyp stack\n");
+		goto out_free_stack;
+	}
+
+	cpu_init_hyp_mode(NULL);
+	if (vmm_smc_ret != 0) {
+		kvm_err("vmm_init_kvm failed: smc_ret=0x%x\n", vmm_smc_ret);
+		err = -ENXIO;
+		goto out_free_stack;
+	}
+
+	preinit_status = 0;
+	kvm_info("Hyp mode pre-initialized successfully (smc_ret=0)\n");
+	return;
+
+out_free_stack:
+	free_pages(hyp_stack_base, 4);
+	hyp_stack_base = 0;
+out_free_mappings:
+	free_hyp_pgds();
+out_err:
+	preinit_status = err;
+}
+
+/**
+ * Completes Hyp-mode initialization on all online CPUs
  */
 static int init_hyp_mode(void)
 {
 	int cpu;
 	int err = 0;
 
-	/*
-	 * Allocate Hyp PGD and setup Hyp identity mapping
-	 */
-	err = kvm_mmu_init();
-	if (err)
-		goto out_err;
+	hyp_default_vectors = 0xdeadbeefdeadbeefUL;
 
-	/*
-	 * It is probably enough to obtain the default on one
-	 * CPU. It's unlikely to be different on the others.
-	 */
-	hyp_default_vectors = __hyp_get_vectors();
-
-	/*
-	 * Allocate stack pages for Hypervisor-mode
-	 */
-	for_each_possible_cpu(cpu) {
-		unsigned long stack_page;
-
-		stack_page = __get_free_page(GFP_KERNEL);
-		if (!stack_page) {
-			err = -ENOMEM;
-			goto out_free_stack_pages;
-		}
-
-		per_cpu(kvm_arm_hyp_stack_page, cpu) = stack_page;
-	}
-
-	/*
-	 * Map the Hyp-code called directly from the host
-	 */
-	err = create_hyp_mappings(__kvm_hyp_code_start, __kvm_hyp_code_end);
-	if (err) {
-		kvm_err("Cannot map world-switch code\n");
-		goto out_free_mappings;
-	}
-
-	/*
-	 * Map the Hyp stack pages
-	 */
-	for_each_possible_cpu(cpu) {
-		char *stack_page = (char *)per_cpu(kvm_arm_hyp_stack_page, cpu);
-		err = create_hyp_mappings(stack_page, stack_page + PAGE_SIZE);
-
-		if (err) {
-			kvm_err("Cannot map hyp stack\n");
-			goto out_free_mappings;
-		}
+	if (preinit_status != 0) {
+		kvm_err("Hyp mode preinit failed (status=%d, smc_ret=0x%x)\n",
+			preinit_status, vmm_smc_ret);
+		return preinit_status;
 	}
 
 	/*
@@ -1105,10 +1120,8 @@ static int init_hyp_mode(void)
 		}
 	}
 
-	/*
-	 * Execute the init code on each CPU.
-	 */
-	on_each_cpu(cpu_init_hyp_mode, NULL, 1);
+	/* Read MDCR_EL2.HPMN on each online CPU after EL2 preinit */
+	on_each_cpu(cpu_init_hyp_debug, NULL, 1);
 
 	/*
 	 * Init HYP view of VGIC
@@ -1124,23 +1137,17 @@ static int init_hyp_mode(void)
 	if (err)
 		goto out_free_context;
 
-#ifndef CONFIG_HOTPLUG_CPU
-	free_boot_hyp_pgd();
-#endif
-
 	kvm_perf_init();
 
-	kvm_info("Hyp mode initialized successfully\n");
+	hyp_vbar_el2_val = __hyp_get_vectors();
+	kvm_info("Hyp mode initialized successfully (vbar_el2=0x%llx)\n",
+		 (unsigned long long)hyp_vbar_el2_val);
 
 	return 0;
 out_free_context:
 	free_percpu(kvm_host_cpu_state);
 out_free_mappings:
 	free_hyp_pgds();
-out_free_stack_pages:
-	for_each_possible_cpu(cpu)
-		free_page(per_cpu(kvm_arm_hyp_stack_page, cpu));
-out_err:
 	kvm_err("error initializing Hyp mode: %d\n", err);
 	return err;
 }
@@ -1170,20 +1177,24 @@ int kvm_arch_init(void *opaque)
 {
 	int err;
 	int ret, cpu;
+#ifdef CONFIG_ARM64
+	u64 cur_el = 0, pfr0 = 0, cntfrq = 0;
+
+	asm volatile("mrs %0, CurrentEL" : "=r"(cur_el));
+	asm volatile("mrs %0, id_aa64pfr0_el1" : "=r"(pfr0));
+	asm volatile("mrs %0, cntfrq_el0" : "=r"(cntfrq));
+	kvm_info("CGM KVM diag: preinit_status=%d smc_ret=0x%x CurrentEL=%llu boot_cpu_mode=0x%x/0x%x hw_el2=%llu cntfrq_el0=%llu\n",
+		 preinit_status, vmm_smc_ret,
+		 (unsigned long long)((cur_el >> 2) & 3),
+		 __boot_cpu_mode[0], __boot_cpu_mode[1],
+		 (unsigned long long)((pfr0 >> 8) & 0xf),
+		 (unsigned long long)cntfrq);
+	if (cntfrq == 0)
+		pr_warn("CGM KVM note: cntfrq_el0=0 (S-Boot); guests need DTB clock-frequency or timer patch\n");
+#endif
 
 	if (!is_hyp_mode_available()) {
-#ifdef CONFIG_ARM64
-		u64 cur_el = 0, pfr0 = 0;
-
-		asm volatile("mrs %0, CurrentEL" : "=r"(cur_el));
-		asm volatile("mrs %0, id_aa64pfr0_el1" : "=r"(pfr0));
-		kvm_err("HYP mode not available (CurrentEL=%llu, boot_cpu_mode=0x%x/0x%x, hw_el2=%llu): bootloader/EL3 dropped kernel to EL1; /dev/kvm disabled\n",
-			(unsigned long long)((cur_el >> 2) & 3),
-			__boot_cpu_mode[0], __boot_cpu_mode[1],
-			(unsigned long long)((pfr0 >> 8) & 0xf));
-#else
 		kvm_err("HYP mode not available\n");
-#endif
 		return -ENODEV;
 	}
 

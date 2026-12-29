@@ -40,9 +40,11 @@ _vmm_disable:
 	smc #0
 	isb
 
+#ifdef CONFIG_RKP
 .global _svmm
 _svmm:
 .incbin vmm_ELF_PATH
 .global _evmm
 _evmm:
+#endif
 .section .text

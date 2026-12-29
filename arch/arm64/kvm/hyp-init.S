@@ -28,6 +28,7 @@
 	.align	11
 
 ENTRY(__kvm_hyp_init)
+#if 0
 	ventry	__invalid		// Synchronous EL2t
 	ventry	__invalid		// IRQ EL2t
 	ventry	__invalid		// FIQ EL2t
@@ -50,6 +51,13 @@ ENTRY(__kvm_hyp_init)
 
 __invalid:
 	b	.
+#endif
+
+exynos_entry:
+	ldr	x3, [x0, #24]
+	ldr	x2, [x0, #16]
+	ldr	x1, [x0, #8]
+	ldr	x0, [x0]
 
 	/*
 	 * x0: HYP boot pgd
@@ -139,8 +147,23 @@ merged:
 	kern_hyp_va	x3
 	msr	vbar_el2, x3
 
-	/* Hello, World! */
-	eret
+	/* Ensure clean EL2 state (64-bit EL1, physical timer enabled, no traps) */
+	mov	x0, #HCR_RW
+	msr	hcr_el2, x0
+	mrs	x0, cnthctl_el2
+	orr	x0, x0, #3
+	msr	cnthctl_el2, x0
+	msr	cntvoff_el2, xzr
+	msr	cptr_el2, xzr
+	msr	hstr_el2, xzr
+	msr	vttbr_el2, xzr
+	isb
+
+	/* Return to EL3/EL1 keeping EL2 configured */
+	ldr	x0, =0xc2000401
+	mov	x1, #0
+	smc	#0
+	b	.
 ENDPROC(__kvm_hyp_init)
 
 	.ltorg

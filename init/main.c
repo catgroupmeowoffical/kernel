@@ -705,7 +705,16 @@ asmlinkage __visible void __init start_kernel(void)
 	rkp_reserve_mem();
 #endif
 	mm_init();
+#ifdef CONFIG_KVM
+	{
+		extern void preinit_hyp_mode(void);
+		preinit_hyp_mode();
+	}
+#endif
 #ifdef CONFIG_RKP
+#ifdef CONFIG_KVM
+#error "RKP and KVM cannot coexist!"
+#endif
 	vmm_init();
 	rkp_init();
 

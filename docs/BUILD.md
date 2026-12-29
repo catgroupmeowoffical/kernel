@@ -153,3 +153,4 @@ Individual unified diffs extracted against the `v3.4` base tree are kept in `pat
 | `05-fimc-is2-querycap-cgm-v47.patch` | `drivers/media/platform/exynos/fimc-is2/fimc-is-video-{vra,isp,dis,scc,scp}.c` | Fix `video_drvdata()` pointer type mismatch oops during `VIDIOC_QUERYCAP` (e.g., Firefox camera enumeration) |
 | `06-bakasu-manual-hooks.patch` | `fs/exec.c`, `fs/stat.c` | BakaSU manual syscall hooks (`ksu_handle_execveat`, `ksu_handle_stat`, etc.) |
 | `07-kvm-el1-diag-cgm-v380.patch` | `arch/arm/kvm/arm.c` | Log `CurrentEL`, `__boot_cpu_mode`, and `ID_AA64PFR0_EL1.EL2` in `dmesg` when HYP mode is unavailable on EL1-locked Exynos 8895 |
+| `08-kvm-trustzone-el2-v390.patch` | `init/`, `arch/arm/kvm/arm.c`, `arch/arm64/kvm/`, `arch/arm64/include/asm/virt.h` | Experimental Exynos 8895 TrustZone SMC `0xC2000400`/`0xC2000401` EL2 preinit (`preinit_hyp_mode` + `vmm_init_kvm` + `PMCCFILTR_EL0`) |

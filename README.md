@@ -2,12 +2,15 @@
 
 <div align="center">
 
-![Version](https://img.shields.io/badge/version-4.4.302--catgroupmeow--v3.8.0-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-4.4.302--catgroupmeow--v3.9.0--kvm-red?style=for-the-badge)
+![Status](https://img.shields.io/badge/status-EXPERIMENTAL-orange?style=for-the-badge)
 ![Arch](https://img.shields.io/badge/arch-arm64%20(exynos8895)-orange?style=for-the-badge)
 ![GPU](https://img.shields.io/badge/GPU-Mali--G71%20r16p0-purple?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-GPLv2-green?style=for-the-badge)
 
-**Custom Linux 4.4.302 LTS kernel source tree for Samsung Galaxy S8 (`SM-G950F` / `dreamlte`, Exynos 8895) with BakaSU (KernelSU), hardened USB HID Gadget, WireGuard, NetHunter support, Btrfs / NTFS (RO) / USB UAS / KSM / `binfmt_misc`, and Mali-G71 graphics.**
+> **EXPERIMENTAL BRANCH (`kvm-v3.9.0`):** Enables `/dev/kvm` on Exynos 8895 via Samsung TrustZone SMC `0xC2000400` (`_vmm_goto_EL2`) backdoor adapted from [sleirsgoevy/exynos-kvm-patch](https://github.com/sleirsgoevy/exynos-kvm-patch). **May reboot or bootloop** depending on bootloader/EL3 firmware; always keep a TWRP `Boot` backup.
+
+**Custom Linux 4.4.302 LTS kernel source tree for Samsung Galaxy S8 (`SM-G950F` / `dreamlte`, Exynos 8895) with BakaSU (KernelSU), experimental EL2/KVM via TrustZone SMC, hardened USB HID Gadget, WireGuard, NetHunter support, Btrfs / NTFS (RO) / USB UAS / KSM / `binfmt_misc`, and Mali-G71 graphics.**
 
 </div>
 
@@ -15,9 +18,9 @@
 
 ## Overview
 
-`catgroupmeowofficial/kernel` contains the **full, buildable Linux 4.4.302 kernel source tree** with all CatGroupMeow fixes applied for **CatGroupMeow Kernel `4.4.302-catgroupmeow-v3.8.0`** (referred to as **`v3.8.0`** for short), along with the exact active `.config`, standalone unified patch diffs, and documentation.
+`catgroupmeowofficial/kernel` (branch `kvm-v3.9.0`) contains the **experimental KVM-enabled Linux 4.4.302 kernel** for **CatGroupMeow Kernel `4.4.302-catgroupmeow-v3.9.0-kvm`** (referred to as **`v3.9.0-kvm`**).
 
-- **Latest release string:** `4.4.302-catgroupmeow-v3.8.0` (previous on-device reference: `v3.7.13` / `v3.7.12`)
+- **Experimental release string:** `4.4.302-catgroupmeow-v3.9.0-kvm` (stable `main` remains `v3.8.0`)
 - **Compiler:** `gcc version 8.4.0 (Ubuntu/Linaro 8.4.0-3ubuntu1)` (built in Docker container `root@13b8243f5762`)
 - **Hardware:** Samsung Galaxy S8 (`SM-G950F` / `dreamlte`), Exynos 8895 (`arm64`), ARM Mali-G71 MP20 (`b_r16p0`)
 
@@ -39,7 +42,8 @@
 | `config-4.4.302-catgroupmeow-v3.7.12` | Active kernel `.config` for `v3.7.12` |
 | `config-4.4.302-catgroupmeow-v3.7.13` | Kernel `.config` for `v3.7.13` (KVM & SError build) |
 | `config-4.4.302-catgroupmeow-v3.8.0` | Active kernel `.config` for `v3.8.0` (Btrfs, NTFS RO, UAS, joydev, KSM, `binfmt_misc`) |
-| `patches/` | Standalone unified diffs of our CGM kernel fixes (`f_hid`, `configfs`, `jump_label_init`, ramoops panic fixes, `fimc-is2` camera oops fix, BakaSU manual hooks, KVM EL1 diagnostics) |
+| `config-4.4.302-catgroupmeow-v3.9.0-kvm` | Experimental `v3.9.0-kvm` `.config` (RKP/TIMA disabled, TrustZone EL2/KVM enabled) |
+| `patches/` | Standalone unified diffs (`01`–`07` + `08-kvm-trustzone-el2-v390.patch`) |
 | `docs/BUILD.md` | Complete build, packaging, and patch reference guide |
 | `docs/FLASHING.md` | Step-by-step TWRP flashing, backup, and rollback guide |
 | `docs/SECURITY-CONFIG.md` | Live security configuration audit (`CONFIG_*` and `sysctl`) |
@@ -221,6 +225,8 @@ uname -a
 
 | Repository / Release | Asset | Description |
 | --- | --- | --- |
+| [**`kernel` / `v3.9.0-kvm`**](https://github.com/catgroupmeowofficial/kernel/releases/tag/v3.9.0-kvm) | `installer-twrp-anykernel3-v3.9.0-kvm.zip` | **EXPERIMENTAL** AnyKernel3 TWRP installer (`4.4.302-catgroupmeow-v3.9.0-kvm`, TrustZone EL2/KVM) |
+| [**`kernel` / `v3.9.0-kvm`**](https://github.com/catgroupmeowofficial/kernel/releases/tag/v3.9.0-kvm) | `config-4.4.302-catgroupmeow-v3.9.0-kvm` | Active `v3.9.0-kvm` kernel `.config` |
 | [**`kernel` / `v3.8.0`**](https://github.com/catgroupmeowofficial/kernel/releases/tag/v3.8.0) | `installer-twrp-anykernel3-v3.8.0.zip` | AnyKernel3 TWRP installer (`4.4.302-catgroupmeow-v3.8.0` kernel `Image`) |
 | [**`kernel` / `v3.8.0`**](https://github.com/catgroupmeowofficial/kernel/releases/tag/v3.8.0) | `config-4.4.302-catgroupmeow-v3.8.0` | Active `v3.8.0` kernel `.config` |
 | [**`kernel` / `v3.7.12`**](https://github.com/catgroupmeowofficial/kernel/releases/tag/v3.7.12) | `installer-twrp-anykernel3.zip` | Previous AnyKernel3 TWRP installer (`v3.7.12`) |
